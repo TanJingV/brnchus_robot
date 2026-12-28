@@ -29,7 +29,9 @@ Run `python docs/site/build_web_sim.py` from the repository root to verify the n
 
 ## Manual steering and contact
 
-Select a path and click the scene. Press ↑ to advance or ↓ to retract in 1 mm steps. Hold to repeat, or hold Shift for 0.5 mm steps and finer steering. E and Q also control feed. WASD bends the proximal segment and IJKL bends the distal segment. C centers the dials, P pauses or resumes and R resets. Held keys release on focus loss.
+Select a path and click the scene. Press ↑ to advance or ↓ to retract in 1 mm steps. Hold to repeat, or hold Shift for 0.5 mm steps and finer steering. E and Q also control feed. WASD bends the proximal segment and IJKL bends the distal segment. For an alternative to WASD use 8, 4, 2 and 6 (up, left, down and right) on the number row or numeric keypad. Steering from the path selector returns focus to the scene. Arrow keys on the selector still select paths.
+
+In manual mode a tap adds 2° on one axis, or 0.5° with Shift. Holding a key repeats, and releasing it keeps the bend command while you advance or withdraw. The dial marks a retained command as **HELD**. Press B or choose **Lock bends** to prevent accidental edits to both dials. B unlocks without changing the commands. C unlocks and centers both dials, P pauses or resumes and R resets. Changing mode or toggling the airway releases the lock. The commanded bend can differ from the actual bend during contact. The wall guard stays active while locked. Losing focus stops repeat input.
 
 The gold ring projects a point about 12 mm ahead on the selected centerline into the tip camera. A chevron indicates the direction near the screen edge. Press H to hide the cue. It never actuates the scope. A projected point can be behind a wall. Check the lumen before advancing. The cue disappears if you stray far from the route, the reference falls behind the camera or you approach the endpoint.
 

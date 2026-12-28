@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { BendGuide } from "./bend-guide.js?v=46";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { bindKeys } from "./keyboard.js?v=46";
+import { bindKeys } from "./keyboard.js?v=47";
 import { WallGuard } from "./wall-guard.js?v=46";
 import { WallSlide } from "./wall-slide.js?v=46";
 import { Airway } from "./airway.js?v=42";
@@ -59,6 +59,7 @@ const state = {
   insertionTarget: 0,
   insertionCommand: 0,
   passiveDebugLocked: false,
+  bendsLocked: false,
   physicsSleeping: false,
   lastControlChange: 0,
   steeringScale: 1,
@@ -460,14 +461,16 @@ class CompassControl {
     this.vector = state[stateKey];
     this.stateKey = stateKey;
     this.angleOutput = $(angleOutput);
+    this.status = this.pad.closest(".compass-card").querySelector(".control-heading em");
+    this.wireLabel = this.status.textContent;
     this.directionOutput = $(directionOutput);
     this.pointerId = null;
     this.pad.setAttribute("aria-describedby", `${this.angleOutput.id} ${this.directionOutput.id}`);
-    const letters = stateKey === "proximal" ? "W A S D" : "I J K L";
+    const letters = stateKey === "proximal" ? "W A S D 8 4 2 6" : "I J K L";
     this.pad.setAttribute("aria-keyshortcuts", letters + " ArrowLeft ArrowRight Space Home");
 
     this.pad.addEventListener("pointerdown", (event) => {
-      if (!state.ready || this.pointerId !== null || event.button !== 0) return;
+      if (!state.ready || state.bendsLocked || this.pointerId !== null || event.button !== 0) return;
       this.pad.focus({ preventScroll: true });
       this.pointerId = event.pointerId;
       this.pad.setPointerCapture(event.pointerId);
@@ -486,11 +489,11 @@ class CompassControl {
       if (state.ready) this.set(0, 0);
     });
     this.pad.addEventListener("keydown", (event) => {
+      if (/^Numpad[8426]$/.test(event.code)) return;
       if (!state.ready || event.altKey || event.metaKey || event.ctrlKey) return;
-      const step = event.shiftKey ? 0.02 : 0.08;
       const increments = {
-        ArrowLeft: [-step, 0],
-        ArrowRight: [step, 0],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
       };
       if (event.key === " " || event.code === "Space" || event.key === "Home") {
         event.preventDefault();
@@ -498,7 +501,7 @@ class CompassControl {
       } else if (increments[event.key]) {
         event.preventDefault();
         const [dx, dy] = increments[event.key];
-        this.set(this.vector.x + dx, this.vector.y + dy);
+        this.nudge(dx, dy, event.shiftKey, event.repeat);
       }
     });
   }
@@ -509,8 +512,38 @@ class CompassControl {
     this.set((event.clientX - box.left - radius) / (radius * 0.78), (event.clientY - box.top - radius) / (radius * 0.78));
   }
 
-  set(x, y, fromBoundaryLimiter = false) {
-    if (!fromBoundaryLimiter) {
+  nudge(dx, dy, fine, held) {
+    if (state.bendsLocked) return;
+    const { x, y } = this.vector;
+    if (assisted) {
+      const step = fine ? .02 : .08;
+      this.set(x + dx * step, y + dy * step);
+      return;
+    }
+    // The dial maps radius squared to bend. Step in degrees so a tap
+    // works at center and a reverse tap cancels the same command.
+    const limit = THREE.MathUtils.radToDeg(MAX_BEND_RAD) / 2;
+    const radius = Math.hypot(x, y);
+    const step = fine ? .5 : held ? 4 : 2;
+    const bx = limit * radius * x + step * dx;
+    const by = limit * radius * y + step * dy;
+    const angle = Math.hypot(bx, by);
+    if (angle < 1e-8) return this.set(0, 0);
+    const scale = Math.sqrt(Math.min(1, angle / limit)) / angle;
+    this.set(bx * scale, by * scale);
+  }
+
+  refreshStatus() {
+    const bent = Math.hypot(this.vector.x, this.vector.y) > 1e-8;
+    const label = state.bendsLocked ? "LOCKED" : assisted ? "TRIM" : bent ? "HELD" : this.wireLabel;
+    setText(this.status, label);
+    this.status.classList.toggle("latched", state.bendsLocked || (bent && !assisted));
+    this.pad.setAttribute("aria-disabled", String(state.bendsLocked));
+  }
+
+  set(x, y, internal = false) {
+    if (!internal) {
+      if (state.bendsLocked) return;
       wakePhysics();
       if (state.lungVisible && state.insertionTarget > data.qpos[insertionQposAddress] + .00025) {
         // A turn can take several frames to reach the tip. Give it time to
@@ -523,6 +556,7 @@ class CompassControl {
     const scale = magnitude > 1 ? 1 / magnitude : 1;
     this.vector.x = x * scale;
     this.vector.y = y * scale;
+    this.refreshStatus();
     const direction = Math.atan2(this.vector.y, this.vector.x);
     this.knob.style.left = `${50 + 39 * this.vector.x}%`;
     this.knob.style.top = `${50 + 39 * this.vector.y}%`;
@@ -535,6 +569,34 @@ class CompassControl {
 
 const proximalCompass = new CompassControl("#proximal-pad", "proximal", "#proximal-angle", "#proximal-direction");
 const distalCompass = new CompassControl("#distal-pad", "distal", "#distal-angle", "#distal-direction");
+
+// Lock the requested manual bends only. Feed, dynamics and wall checks
+// remain active, including the normal contact-related unloading.
+function setBendLock(locked) {
+  keyboard.clearSteering();
+  state.bendsLocked = locked;
+  const button = $("#bend-lock");
+  button.setAttribute("aria-pressed", String(locked));
+  button.textContent = locked ? "Unlock bends (B)" : "Lock bends (B)";
+  for (const dial of [proximalCompass, distalCompass]) {
+    if (dial.pointerId !== null) {
+      if (dial.pad.hasPointerCapture(dial.pointerId)) dial.pad.releasePointerCapture(dial.pointerId);
+      dial.pointerId = null;
+    }
+    dial.refreshStatus();
+  }
+}
+
+function toggleBendLock() {
+  if (!state.ready || assisted) return;
+  setBendLock(!state.bendsLocked);
+}
+
+function centerBends() {
+  setBendLock(false);
+  proximalCompass.set(0, 0);
+  distalCompass.set(0, 0);
+}
 
 function wakePhysics() {
   stopPreview();
@@ -696,6 +758,7 @@ function applyControls(elapsed = 0) {
 function resetSimulation() {
   if (!state.ready) return;
   keyboard.clear();
+  setBendLock(false);
   if (guard.patch.active.size) guard.restoreWall();
   lastTrim.proximal.set(0, 0);
   lastTrim.distal.set(0, 0);
@@ -880,6 +943,8 @@ function setLungEnabled(enabled) {
 }
 
 function handleCameraKey(event) {
+  // The keypad steers even if Num Lock maps a key to an arrow.
+  if (/^Numpad[8426]$/.test(event.code)) return;
   if (!state.ready || event.target !== event.currentTarget || event.altKey || event.metaKey || event.ctrlKey) return;
   const offset = camera.position.clone().sub(orbit.target);
   const angle = Math.PI / 24;
@@ -963,6 +1028,7 @@ function toggleGuide() {
   }
   assisted = !assisted;
   $("#wall-yield").hidden = !assisted;
+  $("#bend-lock").hidden = assisted;
   $("#sim-window").classList.toggle("assisted", assisted);
   $("#bend-guide").setAttribute("aria-pressed", String(assisted));
   $("#bend-guide").textContent = assisted ? "Bend assist: on (G)" : "Bend assist: off (G)";
@@ -975,6 +1041,7 @@ function toggleGuide() {
 }
 
 function setupControls() {
+  $("#bend-lock").addEventListener("click", toggleBendLock);
   $("#wall-yield").addEventListener("click", toggleWall);
   $("#bend-guide").addEventListener("click", toggleGuide);
   keyboard = bindKeys($("#sim-window"), {
@@ -984,6 +1051,8 @@ function setupControls() {
     feed: nudgeFeed,
     pause: () => $(previewing ? "#preview-play" : "#pause-sim").click(),
     reset: resetSimulation,
+    lock: toggleBendLock,
+    center: centerBends,
     guide: toggleGuide,
     wall: toggleWall,
     hint() {
@@ -1033,6 +1102,7 @@ function setupControls() {
   $("#reset-sim").addEventListener("click", resetSimulation);
   $("#toggle-lung").addEventListener("click", () => {
     wakePhysics();
+    setBendLock(false);
     setLungEnabled(!state.lungVisible);
   });
   $("#toggle-passive-lock").addEventListener("click", () => {

@@ -13,11 +13,11 @@
   <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="vendor/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=47">
   <script type="importmap">
     {"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
-  <script src="project.js?v=46" defer></script>
+  <script src="project.js?v=47" defer></script>
   <script src="video-showcase.js?v=43" defer></script>
   <script src="figure-lightbox.js?v=30" defer></script>
 </head>
@@ -153,7 +153,7 @@
             <button class="outline" id="guide-open">Controls guide</button>
           </div>
         </div>
-        <p class="sim-intro">Select a path and click the scene. Hold ↑ or ↓ to move. Steer with WASD and IJKL, or press G for bend assist. In assist, F enables a flexible wall.</p>
+        <p class="sim-intro">Click the scene. Steer with WASD (or 8, 4, 2, 6) and IJKL. Release to hold. B locks both bends, C centers them. Use ↑ / ↓ to move or G for bend assist.</p>
       <div class="sim-window pending" id="sim-window">
         <div class="window-bar">
           <strong>Model v1.0.0 · MuJoCo 4.2</strong>
@@ -171,7 +171,7 @@
 
         <div class="sim-layout">
           <div class="scene-column">
-            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="MuJoCo simulation. WASD and IJKL to bend, Up to advance, Down to retract. G toggles bend assist, F toggles wall flexibility in assist, H toggles the manual direction marker. P pauses, R resets, C centers both dials." aria-keyshortcuts="W A S D I J K L ArrowUp ArrowDown Q E P R C G F H">
+            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="MuJoCo simulation. WASD or 8 4 2 6 and IJKL to bend. Release to hold, B to lock or unlock. Up to advance, Down to retract. G toggles bend assist, F toggles wall flexibility in assist, H toggles the manual direction marker. P pauses, R resets, C centers both dials." aria-keyshortcuts="W A S D 8 4 2 6 I J K L ArrowUp ArrowDown Q E P R C G F H B">
               <canvas id="mujoco-canvas"></canvas>
 
               <div class="boundary-badge disabled" id="boundary-status"><i></i><span id="boundary-label">AIRWAY MODEL DISABLED</span></div>
@@ -232,7 +232,7 @@
             <div class="comp-grid">
               <section class="compass-card">
                 <div class="control-heading"><span>PROXIMAL</span><em>WIRES 1-3</em></div>
-                <div class="compass-pad magenta" id="proximal-pad" role="application" tabindex="0" aria-label="Proximal segment compass. Drag or use WASD.">
+                <div class="compass-pad magenta" id="proximal-pad" role="application" tabindex="0" aria-label="Proximal segment compass. Drag or use WASD or 8, 4, 2, 6. Release to hold.">
                   <i class="axis horizontal"></i><i class="axis vertical"></i>
                   <span class="wire w1">W1</span><span class="wire w2">W2</span><span class="wire w3">W3</span>
                   <span class="compass-knob" aria-hidden="true"></span>
@@ -263,6 +263,7 @@
 
             <div class="button-grid">
               <button class="control-button" id="bend-guide" aria-pressed="false" title="G toggles steering assistance and resets the scope">Bend assist: off (G)</button>
+              <button class="control-button" id="bend-lock" aria-pressed="false" aria-keyshortcuts="B" title="Prevent changes to both manual bend settings while moving. C unlocks and centers.">Lock bends (B)</button>
               <button class="control-button" id="wall-yield" title="Allow up to 0.15 mm of local wall motion. Returning to rigid resets the scope." aria-pressed="false" hidden>Wall: rigid (F)</button>
               <button class="control-button primary" id="pause-sim" disabled>Pause simulation</button>
               <button class="control-button" id="reset-sim" disabled>Reset model</button>
@@ -278,7 +279,7 @@
         </div>
       </div>
 
-        <p class="caption">The gold ring in the tip view shows the next turn (H to hide). Path preview moves only the camera. Bend assist uses inverse kinematics while you control insertion. The optional flexible wall allows up to 0.15 mm of simulated motion. It is an illustrative setting.</p>
+        <p class="caption">The gold ring in the tip view shows the next turn (H to hide). Path preview moves only the camera. Bend assist uses inverse kinematics while you control insertion. Press F during assist to allow up to 0.15 mm of simulated wall motion. It is an illustrative setting.</p>
         <section class="model-release" aria-labelledby="model-heading">
           <div>
             <h3 id="model-heading">MuJoCo model v1.0.0</h3>
@@ -416,10 +417,12 @@
         <dd class="key-guide">
           <span><kbd>W A S D</kbd> Proximal bend</span><span><kbd>I J K L</kbd> Distal bend</span>
           <span><kbd>↑</kbd> or <kbd>E</kbd> Advance</span><span><kbd>↓</kbd> or <kbd>Q</kbd> Retract</span>
-          <span><kbd>C</kbd> Center both dials</span><span><kbd>P</kbd> Pause or resume</span>
+          <span><kbd>B</kbd> Lock or unlock bends</span><span><kbd>C</kbd> Unlock and center</span><span><kbd>P</kbd> Pause or resume</span>
           <span><kbd>R</kbd> Reset pose</span>
         </dd>
-        <dt>Bend either segment</dt><dd>Drag a dial or use WASD and IJKL. Hold Shift for finer adjustments. Press Space or Home to center it.</dd>
+        <dt>Bend either segment</dt><dd>Use W / A / S / D or 8 / 4 / 2 / 6 for up, left, down and right on the proximal dial. Use I / J / K / L on the distal dial. Both the number row and the numeric keypad work.</dd>
+        <dd>Tap for 2° or hold Shift for 0.5°. Hold a key to bend further. Release to keep the setting as you advance or retract. Dragging a dial also sets the bend. Space or Home centers the focused dial.</dd>
+        <dd>Press B to lock both manual dials against accidental edits. B unlocks them and C unlocks and centers both. The angles show commands. Contact with the wall can limit the actual bend.</dd>
         <dt>Manual navigation</dt>
         <dd>The gold ring in the tip view points about 12 mm ahead along the selected path. A chevron indicates a turn outside the view. Press H to hide or show it. This is a direction cue only. Check the airway before advancing.</dd>
         <dt>Follow a selected path</dt>

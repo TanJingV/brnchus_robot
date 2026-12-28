@@ -1,5 +1,15 @@
-// Short taps are discrete. Hold to repeat on the simulation clock so that
-// input speed is independent of the operating system's keyboard repeat rate.
+// Keyup stops repetition. The two dial commands persist until the next edit.
+// Resolve keyboard positions even when an input method reports "Process".
+const aliases = { q: "arrowdown", e: "arrowup", 8: "w", 4: "a", 2: "s", 6: "d" };
+const steering = new Set("wasdijkl");
+function command(event) {
+  const code = event.code || "";
+  let key = event.key.toLowerCase();
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3).toLowerCase();
+  if (/^(Digit|Numpad)[8426]$/.test(code)) key = code.at(-1);
+  return aliases[key] ?? key;
+}
+
 export function bindKeys(windowElement, actions) {
   const keys = new Map();
   const shortcuts = new Map();
@@ -10,35 +20,30 @@ export function bindKeys(windowElement, actions) {
   for (const [dial, letters] of [[actions.proximal, "wasd"], [actions.distal, "ijkl"]]) {
     const steps = [[0, -1], [-1, 0], [0, 1], [1, 0]];
     steps.forEach(([dx, dy], index) => {
-      bind(letters[index], fine => {
-        const step = fine ? .02 : .08;
-        dial.set(dial.vector.x + dx * step, dial.vector.y + dy * step);
-      }, true);
+      bind(letters[index], (fine, held) => dial.nudge(dx, dy, fine, held), true);
     });
   }
   for (const [key, sign] of [["arrowup", 1], ["arrowdown", -1]]) {
     bind(key, (fine, held) => actions.feed(sign * (fine ? .5 : 1), held), true);
   }
-  const keyName = key => key === "q" ? "arrowdown" : key === "e" ? "arrowup" : key;
   bind("p", actions.pause);
   bind("r", actions.reset);
   bind("g", actions.guide);
   bind("f", actions.wall);
   bind("h", actions.hint);
-  bind("c", () => {
-    actions.proximal.set(0, 0);
-    actions.distal.set(0, 0);
-  });
+  bind("b", actions.lock);
+  bind("c", actions.center);
 
-  // Ensure clicking or dragging the 3D scene moves focus off <select> / links so
-  // keyboard shortcuts immediately work, even if OrbitControls handles the canvas.
-  stage?.addEventListener("pointerdown", () => {
+  stage.addEventListener("pointerdown", () => {
     if (document.activeElement !== stage) stage.focus({ preventScroll: true });
   }, { capture: true });
 
   function release(key) {
     keys.delete(key);
     caps.get(key)?.classList.remove("held");
+  }
+  function clearSteering() {
+    for (const key of steering) release(key);
   }
   function clear() {
     shiftHeld = false;
@@ -47,7 +52,7 @@ export function bindKeys(windowElement, actions) {
   function allowed(target) {
     if (!actions.enabled() || document.hidden || document.querySelector("dialog[open]")) return false;
     const node = target && typeof target.closest === "function" ? target : document.body;
-    if (node.closest("select, textarea, input:not([type=range]), [contenteditable]")) return false;
+    if (node.closest("textarea, input:not([type=range]), [contenteditable], select:not(#sim-path)")) return false;
     if (node !== document.body && !windowElement.contains(node) && !node.closest('a[href="#simulation"]')) return false;
     const rect = stage.getBoundingClientRect();
     return rect.top < innerHeight - 50 && rect.bottom > 100;
@@ -58,39 +63,49 @@ export function bindKeys(windowElement, actions) {
       shiftHeld = true;
       return;
     }
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
       clear();
       return;
     }
-    shiftHeld = event.shiftKey;
-    const raw = event.key.toLowerCase();
-    // Keep native scrubbing and page scrolling when the simulator is unfocused.
-    if (raw.startsWith("arrow") && !windowElement.contains(event.target)) return;
-    if (raw.startsWith("arrow") && event.target.id === "preview-position") return;
-    const key = keyName(raw);
+    const target = event.target;
+    const key = command(event);
     const binding = shortcuts.get(key);
-    if (!binding || event.defaultPrevented || !allowed(event.target)) return;
+    if (!binding || event.defaultPrevented || !allowed(target)) return;
+    // Keep native path selection, preview scrubbing and page scrolling.
+    if (key.startsWith("arrow") && event.key.startsWith("Arrow") && (!windowElement.contains(target) ||
+        target.id === "sim-path" || target.id === "preview-position")) return;
+    if (event.isComposing && !/^(Key[A-Z]|(?:Digit|Numpad)[8426])$/.test(event.code)) return;
+    if (target.id === "sim-path") {
+      if (!steering.has(key) && key !== "g") return;
+      stage.focus({ preventScroll: true });
+    }
     event.preventDefault();
-    if (event.repeat || keys.has(key)) return;
-    if (key === "arrowup") release("arrowdown");
-    if (key === "arrowdown") release("arrowup");
-    keys.set(key, { ...binding, wait: .28 });
-    caps.get(key)?.classList.add("held");
-    binding.action(shiftHeld);
-  });
-  document.addEventListener("keyup", event => {
-    if (event.key === "Shift") {
-      shiftHeld = false;
+    if (event.repeat) return;
+    shiftHeld = event.shiftKey;
+    // Aliases share one repeat timer but release independently.
+    const source = event.code || key;
+    if (keys.has(key)) {
+      keys.get(key).sources.add(source);
       return;
     }
-    shiftHeld = event.shiftKey;
-    release(keyName(event.key.toLowerCase()));
+    if (key === "arrowup") release("arrowdown");
+    if (key === "arrowdown") release("arrowup");
+    keys.set(key, { ...binding, wait: .28, sources: new Set([source]) });
+    caps.get(key)?.classList.add("held");
+    binding.action(shiftHeld, false);
+  });
+  document.addEventListener("keyup", event => {
+    shiftHeld = event.key !== "Shift" && event.shiftKey;
+    const source = event.code || command(event);
+    for (const [key, held] of keys) {
+      if (held.sources.delete(source) && !held.sources.size) release(key);
+    }
   });
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   document.addEventListener("focusin", clear);
   return {
-    clear,
+    clear, clearSteering,
     tick(dt) {
       if (!keys.size) return;
       if (!allowed(document.activeElement)) return clear();

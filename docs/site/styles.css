@@ -191,8 +191,9 @@ h1 span { color: var(--teal); }
 .motor-legend span { display: flex; align-items: center; gap: 4px; }
 .motor-legend span::before { content: ""; width: 9px; height: 3px; border-radius: 2px; background: var(--motor-color); }
 .button-grid { gap: 7px; }
-#bend-guide { grid-column: 1 / -1; }
-.assisted #bend-guide { grid-column: auto; }
+#bend-lock[aria-pressed="true"] { background: #103e47; color: var(--teal); border-color: var(--teal); }
+.compass-pad[aria-disabled="true"] { cursor: not-allowed; }
+.control-heading em.latched { display: inline; font-weight: 700; color: var(--teal); }
 #wall-yield[aria-pressed="true"] { color: #ffbf49; border-color: currentColor; }
 #bend-guide[aria-pressed="true"] { background: #103e47; color: var(--teal); border-color: var(--teal); }
 .sim-window.assisted .motor-card { display: none; }
