@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { bindKeys } from "./keyboard.js?v=43";
-import { WallGuard } from "./wall-guard.js?v=43";
+import { bindKeys } from "./keyboard.js?v=44";
+import { WallGuard } from "./wall-guard.js?v=44";
+import { WallSlide } from "./wall-slide.js?v=44";
 import { Airway } from "./airway.js?v=42";
 import { loadMeshes } from "./mesh-pack.js?v=42";
 import loadMujoco from "./vendor/mujoco/mujoco.js";
@@ -116,6 +117,11 @@ let mainRenderDeadline = 0;
 let tipRenderDeadline = 0;
 let motorHistory = [];
 let guard;
+let slide;
+let incrementalFeed = false;
+let retryDelay = 0;
+let retryWindow = 0;
+let slidingUntil = 0;
 let keyboard;
 let airwayPose;
 let stepQposSnapshot;
@@ -445,7 +451,8 @@ class CompassControl {
     this.directionOutput = $(directionOutput);
     this.pointerId = null;
     this.pad.setAttribute("aria-describedby", `${this.angleOutput.id} ${this.directionOutput.id}`);
-    this.pad.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown Space Home");
+    const letters = stateKey === "proximal" ? "W A S D" : "I J K L";
+    this.pad.setAttribute("aria-keyshortcuts", letters + " ArrowLeft ArrowRight Space Home");
 
     this.pad.addEventListener("pointerdown", (event) => {
       if (!state.ready || this.pointerId !== null || event.button !== 0) return;
@@ -472,8 +479,6 @@ class CompassControl {
       const increments = {
         ArrowLeft: [-step, 0],
         ArrowRight: [step, 0],
-        ArrowUp: [0, -step],
-        ArrowDown: [0, step],
       };
       if (event.key === " " || event.code === "Space" || event.key === "Home") {
         event.preventDefault();
@@ -495,7 +500,12 @@ class CompassControl {
   set(x, y, fromBoundaryLimiter = false) {
     if (!fromBoundaryLimiter) {
       wakePhysics();
-      state.steeringScale = 1;
+      if (state.lungVisible && state.insertionTarget > data.qpos[insertionQposAddress] + .00025) {
+        // A turn can take several frames to reach the tip. Give it time to
+        // open a path, then try the outstanding feed target at contact speed.
+        if (state.feedBlocked && !retryWindow) retryDelay = .16;
+        retryWindow = .8;
+      }
     }
     const magnitude = Math.hypot(x, y);
     const scale = magnitude > 1 ? 1 / magnitude : 1;
@@ -676,12 +686,13 @@ function resetSimulation() {
   keyboard.clear();
   mujoco.mj_resetDataKeyframe(model, data, 0);
   state.insertionTarget = 0;
+  incrementalFeed = false;
   state.insertionCommand = 0;
   state.physicsSleeping = false;
   state.lastControlChange = activeTime();
   state.steeringScale = 1;
   state.feedBlocked = false;
-  state.boundaryLimitedUntil = 0;
+  state.boundaryLimitedUntil = retryDelay = retryWindow = slidingUntil = 0;
   distalFeedback.set(0, 0);
   filteredActiveRotation.set(0, 0, 0);
   trailSize = retreat.length = 0;
@@ -713,7 +724,7 @@ function initializePassiveGuide() {
     return {
       qpos: model.jnt_qposadr[jointId],
       dof: model.jnt_dofadr[jointId],
-      offset: PASSIVE_GUIDE_OFFSETS_M[index],
+      guideExit: PASSIVE_GUIDE_FRONT_M - PASSIVE_GUIDE_OFFSETS_M[index],
     };
   });
 }
@@ -726,9 +737,9 @@ function initializePassiveFollower() {
   passiveFollowerJoints = names.map((name, index) => {
     const jointId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT.value, name);
     if (jointId < 0) throw new Error(`Passive follower joint missing from model: ${name}`);
+    const guide = passiveGuideJoints.find(joint => joint.dof === model.jnt_dofadr[jointId]);
     return {
-      qpos: model.jnt_qposadr[jointId],
-      dof: model.jnt_dofadr[jointId],
+      ...guide,
       maximumAngle: model.jnt_range[jointId * 2 + 1],
       weight: PASSIVE_FOLLOW_WEIGHTS[index],
     };
@@ -771,8 +782,8 @@ function enforcePassiveBaseGuide() {
   if (insertionQposAddress < 0) return;
   const { qpos, qvel, qacc, qacc_warmstart, qfrc_applied } = data;
   const insertion = qpos[insertionQposAddress];
-  passiveGuideJoints.forEach(({ qpos: address, dof, offset }) => {
-    if (!state.passiveDebugLocked && offset + insertion > PASSIVE_GUIDE_FRONT_M) return;
+  passiveGuideJoints.forEach(({ qpos: address, dof, guideExit }) => {
+    if (!state.passiveDebugLocked && insertion > guideExit) return;
     qpos[address] = 1;
     qpos[address + 1] = 0;
     qpos[address + 2] = 0;
@@ -833,14 +844,14 @@ function setLungEnabled(enabled) {
   $("#toggle-lung").textContent = `Airway model: ${enabled ? "on" : "off"}`;
   $("#toggle-lung").classList.toggle("active", enabled);
   $("#toggle-lung").setAttribute("aria-pressed", String(enabled));
-  state.boundaryLimitedUntil = 0;
+  state.boundaryLimitedUntil = retryDelay = retryWindow = slidingUntil = 0;
   $("#boundary-status").classList.remove("limited");
   $("#boundary-status").classList.toggle("disabled", !enabled);
   $("#boundary-label").textContent = enabled
     ? "WALL GUARD ON"
     : "FREE SPACE";
   $("#airway-mode-note").innerHTML = enabled
-    ? "<b>Airway contact on</b><br>Steer gently at a fork. If the scope stops at the wall, retract or change the bend before advancing."
+    ? "<b>Airway contact on</b><br>Steer gently before the fork. If the tip stops, turn to resume or retract a few millimetres."
     : "<b>Free-space practice</b><br>Turning the airway back on restores your last pose in the airway. Reset returns to the entrance.";
 }
 
@@ -857,11 +868,11 @@ function handleCameraKey(event) {
     case "ArrowRight":
       offset.applyAxisAngle(camera.up, event.key === "ArrowLeft" ? angle : -angle);
       break;
-    case "ArrowUp":
-    case "ArrowDown": {
+    case "PageUp":
+    case "PageDown": {
       const side = new THREE.Vector3().crossVectors(camera.up, offset).normalize();
       const polar = offset.angleTo(camera.up);
-      const target = THREE.MathUtils.clamp(polar + (event.key === "ArrowUp" ? -angle : angle), 0.01, Math.PI - 0.01);
+      const target = THREE.MathUtils.clamp(polar + (event.key === "PageUp" ? -angle : angle), 0.01, Math.PI - 0.01);
       offset.applyAxisAngle(side, target - polar);
       break;
     }
@@ -885,15 +896,19 @@ function updateLockButton() {
   $("#toggle-passive-lock").setAttribute("aria-pressed", String(state.passiveDebugLocked));
 }
 
-function nudgeFeed(change) {
+function nudgeFeed(change, held = false) {
   const slider = $("#insertion");
   const depth = data.qpos[insertionQposAddress] * 1000;
   const requested = Number(slider.value);
-  // Reversing a long queued move should reverse the robot immediately.
-  const start = state.feedBlocked || (requested - depth) * Math.sign(change) < -1
+  // Take over a long slider move at the current pose. Limit the lead of
+  // held keys so release stops promptly, even if rendering slows down.
+  const pending = (requested - depth) * Math.sign(change);
+  const start = state.feedBlocked || pending < -1.25 || (!incrementalFeed && pending > 1)
     ? depth : requested;
+  if (held && start === requested && pending > 1.25 && !state.feedBlocked) return;
   slider.value = start + change;
   slider.dispatchEvent(new Event("input"));
+  incrementalFeed = true;
 }
 
 function setupControls() {
@@ -928,6 +943,9 @@ function setupControls() {
   $("#insertion").addEventListener("input", (event) => {
     wakePhysics();
     state.feedBlocked = false;
+    retryDelay = retryWindow = 0;
+    state.boundaryLimitedUntil = 0;
+    incrementalFeed = false;
     const millimetres = Number(event.target.value);
     state.insertionTarget = millimetres / 1000;
     $("#insertion-value").textContent = `${millimetres.toFixed(1)} mm`;
@@ -1052,7 +1070,7 @@ function updateTelemetry(now) {
   const limited = state.lungVisible && (now < state.boundaryLimitedUntil || state.feedBlocked);
   const withdrawing = state.insertionTarget < data.qpos[insertionQposAddress] - .00025;
   $("#boundary-status").classList.toggle("limited", limited);
-  setText($("#boundary-label"), !state.lungVisible ? "FREE SPACE" : limited ? (withdrawing ? "BACKING OUT" : "WALL LIMIT · STEER OR RETRACT") : wall.count ? "WALL CONTACT" : "WALL GUARD ON");
+  setText($("#boundary-label"), !state.lungVisible ? "FREE SPACE" : limited ? (withdrawing ? "BACKING OUT" : "WALL LIMIT · TURN OR RETRACT") : data.time < slidingUntil ? "SLIDING" : wall.count ? "WALL CONTACT" : "WALL GUARD ON");
   setText($("#feed-actual"), (Math.max(0, data.qpos[insertionQposAddress]) * 1000).toFixed(1) + " mm");
 }
 
@@ -1134,7 +1152,7 @@ function releaseWall(time) {
     const pose = trail[(trailIndex + trail.length - i) % trail.length];
     if (pose[insertionQposAddress] > depth + .0002) break;
     stepQposSnapshot.set(pose);
-    if (depth - pose[insertionQposAddress] >= .0015 || i >= 14) break;
+    if (depth - pose[insertionQposAddress] >= .0003 || i >= 2) break;
   }
   trailSize = 0;
   restorePhysicsStep(time);
@@ -1145,10 +1163,11 @@ function limitBoundaryControl(now) {
   showLimit(now);
   // Keep the requested dial positions. Unload both tendon groups together,
   // clear the feedback integrator and cancel latent forward travel.
-  state.steeringScale = Math.max(.04, state.steeringScale * .72);
+  state.steeringScale = Math.max(.6, state.steeringScale * .94);
   distalFeedback.set(0, 0);
   filteredActiveRotation.set(0, 0, 0);
   state.insertionCommand = data.qpos[insertionQposAddress];
+  if (!state.feedBlocked) retryDelay = .065;
   state.feedBlocked = state.insertionTarget > state.insertionCommand + .00025;
   applyControls();
 }
@@ -1286,7 +1305,7 @@ function observeVisibility() {
 function animate(timestamp) {
   frameId = requestAnimationFrame(animate);
   const now = activeTime(timestamp);
-  const elapsed = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
+  const elapsed = Math.min(0.032, Math.max(0, (now - lastFrame) / 1000));
   const delta = Math.min(.15, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
   keyboard.tick(delta);
@@ -1301,8 +1320,17 @@ function animate(timestamp) {
     const actualInsertion = insertionQposAddress >= 0
       ? data.qpos[insertionQposAddress]
       : state.insertionCommand;
-    const inAirwayContact = airwayContactMetrics().count > 0;
+    // A rejected step rolls back data.time. Count active frame time so
+    // repeated rejections cannot freeze or continually postpone a retry.
+    retryDelay = Math.max(0, retryDelay - elapsed);
+    retryWindow = Math.max(0, retryWindow - elapsed);
+    if (state.feedBlocked && retryDelay === 0 && retryWindow > 0) {
+      state.feedBlocked = false;
+      state.boundaryLimitedUntil = 0;
+    }
+    const inAirwayContact = data.time < slidingUntil || airwayContactMetrics().count > 0;
     const target = state.feedBlocked ? Math.min(actualInsertion, state.insertionTarget) : state.insertionTarget;
+    if (!state.feedBlocked) state.steeringScale = Math.min(1, state.steeringScale + elapsed * 1.2);
     applyControls(elapsed);
 
     const steps = Math.max(1, Math.min(24, Math.round(elapsed / timestep)));
@@ -1331,10 +1359,14 @@ function animate(timestamp) {
       // transforms for this substep, even when withdrawing or straightening.
       mujoco.mj_kinematics(model, data);
       if (!guard.accept(data)) {
-        releaseWall(previousTime);
-        limitBoundaryControl(now);
-        boundaryLimited = true;
-        break;
+        if (!slide.resolve(data, stepQposSnapshot, timestep, state.passiveDebugLocked ? 0 : data.qpos[insertionQposAddress])) {
+          releaseWall(previousTime);
+          limitBoundaryControl(now);
+          boundaryLimited = true;
+          break;
+        }
+        contactedDuringStep = true;
+        slidingUntil = data.time + .08;
       }
       rememberDepth();
       trail[trailIndex].set(stepQposSnapshot);
@@ -1369,7 +1401,7 @@ function animate(timestamp) {
     } else if (state.feedBlocked || boundaryLimited || now < state.boundaryLimitedUntil) {
       setRuntime(state.insertionTarget < actualAfterStep - .00025 ? "Retracting" : "Wall limit");
     } else if (contactedDuringStep) {
-      setRuntime("Wall contact", "ready");
+      setRuntime(data.time < slidingUntil ? "Sliding" : "Wall contact", "ready");
     } else {
       setRuntime("Running live", "ready");
     }
@@ -1419,6 +1451,7 @@ async function loadModel() {
   for (const path of MODEL_ASSETS) fs.writeFile("/working/" + path, meshes.get(path));
   try {
     model = mujoco.MjModel.from_xml_path(xmlPath);
+
   } finally {
     fs.unlink(xmlPath);
     for (const path of MODEL_ASSETS) fs.unlink("/working/" + path);
@@ -1437,6 +1470,15 @@ async function initialize() {
     const { surface, texture, routes } = await loadModel();
 
     data = new mujoco.MjData(model);
+    // Stabilize the extremely light steering hinges at the browser's 2 ms
+    // step. Leave the passive joints and the insertion drive unchanged.
+    const armature = model.dof_armature;
+    const addresses = model.jnt_dofadr;
+    for (let i = 0; i < model.njnt; i++) {
+      const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT.value, i);
+      if (/^section_[12]_joint_\d+_[yz]$/.test(name)) armature[addresses[i]] = .000012;
+    }
+    mujoco.mj_setConst(model, data);
     stepQposSnapshot = new Float64Array(model.nq);
     trail = Array.from({ length: 24 }, () => new Float64Array(model.nq));
     mujoco.mj_resetDataKeyframe(model, data, 0);
@@ -1464,6 +1506,7 @@ async function initialize() {
     tendonView = new TendonView(scene);
     createAirway(surface, texture, routes);
     guard = new WallGuard(airway, model, mujoco);
+    slide = new WallSlide(mujoco, model, guard, passiveFollowerJoints);
     if (!guard.accept(data, true)) throw new Error("The initial scope position intersects the airway.");
     rememberDepth();
 
@@ -1485,6 +1528,7 @@ async function initialize() {
   } catch (error) {
     console.error(error);
     state.ready = false;
+    slide?.dispose();
     data?.delete();
     model?.delete();
     setControlsEnabled(false);

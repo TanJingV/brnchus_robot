@@ -2,10 +2,10 @@ import * as THREE from "three";
 
 // MuJoCo resolves contact with a simplified flex. Independently check the
 // rendered surface, including the wider couplers and unmasked shaft joints.
-const CELL = .004;
-const SLICE = .0015;
+const CELL = .003;
+const SLICE = .0012;
 const STRIDE = .0006;
-const MAX_JUMP = .006;
+const MAX_JUMP = .015;
 const gridKey = (x, y, z) => x + 256 * y + 65536 * z;
 const cell = v => Math.floor(v / CELL);
 
@@ -17,6 +17,7 @@ class SurfaceGrid {
     this.cells = new Map();
     this.triangle = new THREE.Triangle();
     this.nearest = new THREE.Vector3();
+    this.contact = new THREE.Vector3();
     const bounds = new THREE.Box3();
     for (let i = 0; i < this.indices.length; i += 3) {
       const { a, b, c } = this.readTriangle(i);
@@ -52,8 +53,11 @@ class SurfaceGrid {
           if (!faces) continue;
           for (const face of faces) {
             this.readTriangle(face).closestPointToPoint(point, this.nearest);
-            distance2 = Math.min(distance2, this.nearest.distanceToSquared(point));
-            if (distance2 <= radius * radius) return 0;
+            const d2 = this.nearest.distanceToSquared(point);
+            if (d2 < distance2) {
+              distance2 = d2;
+              if (d2 <= radius * radius) this.contact.copy(this.nearest);
+            }
           }
         }
       }
@@ -68,13 +72,14 @@ export class WallGuard {
     this.bounds = airway.bounds.clone().expandByScalar(CELL);
     this.samples = [];
     this.point = new THREE.Vector3();
+    this.normal = new THREE.Vector3();
     const types = model.geom_type, sizes = model.geom_size;
     for (let id = 0; id < model.ngeom; id++) {
       if (types[id] !== 5) continue; // mjGEOM_CYLINDER
       const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM.value, id);
       if (!/^(cable_stiffG\d+|base_disk|section_[12]_element_\d+|inter_section_rigid|distal_tip_rigid)$/.test(name)) continue;
       const radius = sizes[3 * id], half = sizes[3 * id + 1];
-      const count = Math.ceil(2 * half / SLICE);
+      const count = Math.ceil(2 * half / (radius > .002 ? .0007 : SLICE));
       // Bound each cylinder slice by a sphere. Additional padding covers the
       // swept volume between successive checks along a linear displacement.
       const envelope = Math.hypot(radius, half / count, STRIDE / 2);
@@ -94,6 +99,7 @@ export class WallGuard {
   // Called after forward kinematics, before accepting each 2 ms step. Never
   // advance the reference points on a rejected step, even for retraction.
   accept(data, home = false) {
+    this.hit = null;
     const pos = data.geom_xpos, mat = data.geom_xmat;
     for (const sample of this.samples) {
       const { id, offset, radius, last, next, anchor } = sample;
@@ -108,7 +114,17 @@ export class WallGuard {
         // A point moving less than its last measured clearance remains safe.
         if (anchor.distanceToSquared(point) < sample.clearance ** 2) continue;
         sample.clearance = this.surface.clearance(point, radius);
-        if (!sample.clearance) return false;
+        if (sample.clearance <= 0) {
+          // Use the side occupied by the previously verified pose, including
+          // on a swept test that intercepted the wall before the endpoint.
+          this.hit = sample;
+          const closest = this.surface.contact;
+          this.normal.subVectors(point, closest).normalize();
+          if (this.normal.dot(last) < this.normal.dot(closest)) this.normal.negate();
+          this.gap = radius - this.normal.dot(next) + this.normal.dot(closest);
+          sample.clearance = 0;
+          return false;
+        }
         anchor.copy(point);
       }
     }

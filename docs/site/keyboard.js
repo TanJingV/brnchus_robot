@@ -16,8 +16,10 @@ export function bindKeys(windowElement, actions) {
       }, true);
     });
   }
-  bind("q", fine => actions.feed(fine ? -.5 : -1), true);
-  bind("e", fine => actions.feed(fine ? .5 : 1), true);
+  for (const [key, sign] of [["arrowup", 1], ["arrowdown", -1]]) {
+    bind(key, (fine, held) => actions.feed(sign * (fine ? .5 : 1), held), true);
+  }
+  const keyName = key => key === "q" ? "arrowdown" : key === "e" ? "arrowup" : key;
   bind("p", actions.pause);
   bind("r", actions.reset);
   bind("c", () => {
@@ -58,11 +60,17 @@ export function bindKeys(windowElement, actions) {
       return;
     }
     shiftHeld = event.shiftKey;
-    const key = event.key.toLowerCase();
+    const raw = event.key.toLowerCase();
+    // Keep native scrubbing and page scrolling when the simulator is unfocused.
+    if (raw.startsWith("arrow") && !windowElement.contains(event.target)) return;
+    if (raw.startsWith("arrow") && event.target.id === "preview-position") return;
+    const key = keyName(raw);
     const binding = shortcuts.get(key);
     if (!binding || event.defaultPrevented || !allowed(event.target)) return;
     event.preventDefault();
     if (event.repeat || keys.has(key)) return;
+    if (key === "arrowup") release("arrowdown");
+    if (key === "arrowdown") release("arrowup");
     keys.set(key, { ...binding, wait: .28 });
     caps.get(key)?.classList.add("held");
     binding.action(shiftHeld);
@@ -73,7 +81,7 @@ export function bindKeys(windowElement, actions) {
       return;
     }
     shiftHeld = event.shiftKey;
-    release(event.key.toLowerCase());
+    release(keyName(event.key.toLowerCase()));
   });
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
@@ -83,12 +91,18 @@ export function bindKeys(windowElement, actions) {
     tick(dt) {
       if (!keys.size) return;
       if (!allowed(document.activeElement)) return clear();
-      for (const held of keys.values()) {
+      for (const [key, held] of keys) {
         if (!held.repeat) continue;
         held.wait -= dt;
         if (held.wait <= 0) {
-          held.action(shiftHeld);
-          held.wait = Math.max(0, held.wait + .065);
+          const feed = key.startsWith("arrow") && !shiftHeld;
+          held.action(shiftHeld, true);
+          // Catch up by at most one extra millimetre on a slow frame.
+          if (feed && held.wait <= -.035) {
+            held.action(shiftHeld, true);
+            held.wait += .035;
+          }
+          held.wait = Math.max(0, held.wait + (feed ? .035 : .065));
         }
       }
     },
