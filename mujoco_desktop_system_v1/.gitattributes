@@ -1,0 +1,2 @@
+meshes/*.xml -text whitespace=cr-at-eol
+meshes/assets/* -text

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "model": "cable_robot_bronch_final_seg2.xml",
+  "model_sha256": "78e28f0ced03aabf9e82fe4e3efc4283442a592038d35bb957542ac95e97afee",
+  "assets": [
+    {
+      "path": "assets/bronchus.stl",
+      "sha256": "e5e296b236b16872769d43d613f651f93db02010971ac298eae792d6e9888ea2",
+      "size": 7553084
+    },
+    {
+      "path": "assets/base_link.STL",
+      "sha256": "e9ec8e462c053f21bd6131d9d388c51bba93ef43858ff44e64f79f95b70741cd",
+      "size": 83184
+    },
+    {
+      "path": "assets/slid_base.STL",
+      "sha256": "0cde5cd7156f65a46b83046fac68d7406936af33f6e7d1d3fb9cef60f3af2ca1",
+      "size": 3995784
+    },
+    {
+      "path": "assets/slid_M.STL",
+      "sha256": "950e94939b4db89c6ba43d4536d4c282f72e0dc16ff3348f47e78a590aec22d0",
+      "size": 6483484
+    },
+    {
+      "path": "assets/lian.STL",
+      "sha256": "138d565aa5e8e686e2965ff80ae531067c5acba72b71dc201041abc0105dd797",
+      "size": 3736784
+    },
+    {
+      "path": "assets/qudong1.STL",
+      "sha256": "10b71be5c64aefe0ae632dbacfb0b271c719fac81a476294b655502ee844d674",
+      "size": 6462884
+    },
+    {
+      "path": "assets/qudong2.STL",
+      "sha256": "9dbf0bbc7056815f27c61c6cd406f877b381dac7bd9fe7be4ead77767c3c7134",
+      "size": 6462884
+    },
+    {
+      "path": "assets/lung_wall_protected40k_v3_iter01.stl",
+      "sha256": "5579515103897025531e1e0471eabe13b26e1439f40deba81497095e055ed6f4",
+      "size": 2125684
+    }
+  ],
+  "complete_runtime_model": true,
+  "lung_visual_triangles": 151060,
+  "lung_collision_triangles": 42512,
+  "embedded_optics_recess_m": 0.001,
+  "passive_sleeve_couplings": 44,
+  "version": "1.0.0"
+}

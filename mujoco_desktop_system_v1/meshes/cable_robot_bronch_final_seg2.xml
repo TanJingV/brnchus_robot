@@ -1,0 +1,1157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="bronchoscope_mujoco4_native_rod">
+  <compiler angle="radian" />
+  <option timestep="0.0002" impratio="100" tolerance="1e-11" integrator="discrete" iterations="2000" solver="CG" jacobian="sparse" />
+  <size nkey="1" />
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" />
+    <map stiffness="700" force="0.1" fogstart="1" fogend="15" znear="0.000125" zfar="40" haze="1" shadowscale="0.5" />
+    <rgba haze="0.15 0.25 0.35 1" />
+  </visual>
+  <statistic extent="0.8" center="0 0 0" />
+  <default>
+    <geom contype="2" conaffinity="2" condim="6" margin="0.001" density="100" />
+    <general ctrllimited="true" />
+  </default>
+  <custom>
+    <text name="composite_cable_stiff" data="rope_cable_stiff" />
+  </custom>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072" />
+    <texture type="2d" name="plane" builtin="checker" mark="cross" rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" markrgb="0.8 0.8 0.8" width="512" height="512" />
+    <material name="plane" texture="plane" texuniform="true" texrepeat="10 10" reflectance="0.3" />
+    <mesh name="visual_mesh" file="assets/bronchus.stl" scale="0.001 0.001 0.001" />
+    <mesh name="base_link" file="assets/base_link.STL" />
+    <mesh name="slid_base" file="assets/slid_base.STL" />
+    <mesh name="slid_M" file="assets/slid_M.STL" />
+    <mesh name="lian" file="assets/lian.STL" />
+    <mesh name="qudong1" file="assets/qudong1.STL" />
+    <mesh name="qudong2" file="assets/qudong2.STL" />
+    <mesh name="tip_channel_shell" vertex="0 0.00175 0 0 0.0017350285074 0.000228420836385 0 0.00169037019601 0.000452933328929 0 0.00161678918189 0.000669696006639 0 0.00151554445662 0.000875 0 0.00138836834551 0.00106533250077 0 0.00123743686708 0.00123743686708 0 0.00106533250077 0.00138836834551 0 0.000875 0.00151554445662 0 0.000669696006639 0.00161678918189 0 0.000452933328929 0.00169037019601 0 0.000228420836385 0.0017350285074 0 1.07156594925e-19 0.00175 0 -0.000228420836385 0.0017350285074 0 -0.000452933328929 0.00169037019601 0 -0.000669696006639 0.00161678918189 0 -0.000875 0.00151554445662 0 -0.00106533250077 0.00138836834551 0 -0.00123743686708 0.00123743686708 0 -0.00138836834551 0.00106533250077 0 -0.00151554445662 0.000875 0 -0.00161678918189 0.000669696006639 0 -0.00169037019601 0.000452933328929 0 -0.0017350285074 0.000228420836385 0 -0.00175 2.14313189851e-19 0 -0.0017350285074 -0.000228420836385 0 -0.00169037019601 -0.000452933328929 0 -0.00161678918189 -0.000669696006639 0 -0.00151554445662 -0.000875 0 -0.00138836834551 -0.00106533250077 0 -0.00123743686708 -0.00123743686708 0 -0.00106533250077 -0.00138836834551 0 -0.000875 -0.00151554445662 0 -0.000669696006639 -0.00161678918189 0 -0.000452933328929 -0.00169037019601 0 -0.000228420836385 -0.0017350285074 0 -3.21469784776e-19 -0.00175 0 0.000228420836385 -0.0017350285074 0 0.000452933328929 -0.00169037019601 0 0.000669696006639 -0.00161678918189 0 0.000875 -0.00151554445662 0 0.00106533250077 -0.00138836834551 0 0.00123743686708 -0.00123743686708 0 0.00138836834551 -0.00106533250077 0 0.00151554445662 -0.000875 0 0.00161678918189 -0.000669696006639 0 0.00169037019601 -0.000452933328929 0 0.0017350285074 -0.000228420836385 0 0.0013 0 0 0.00128887831979 0.000169684049886 0 0.00125570357418 0.000336464758633 0 0.00120104339226 0.000497488462075 0 0.00112583302492 0.00065 0 0.00103135934238 0.000791389857711 0 0.000919238815543 0.000919238815543 0 0.000791389857711 0.00103135934238 0 0.00065 0.00112583302492 0 0.000497488462075 0.00120104339226 0 0.000336464758633 0.00125570357418 0 0.000169684049886 0.00128887831979 0 7.96020419446e-20 0.0013 0 -0.000169684049886 0.00128887831979 0 -0.000336464758633 0.00125570357418 0 -0.000497488462075 0.00120104339226 0 -0.00065 0.00112583302492 0 -0.000791389857711 0.00103135934238 0 -0.000919238815543 0.000919238815543 0 -0.00103135934238 0.000791389857711 0 -0.00112583302492 0.00065 0 -0.00120104339226 0.000497488462075 0 -0.00125570357418 0.000336464758633 0 -0.00128887831979 0.000169684049886 0 -0.0013 1.59204083889e-19 0 -0.00128887831979 -0.000169684049886 0 -0.00125570357418 -0.000336464758633 0 -0.00120104339226 -0.000497488462075 0 -0.00112583302492 -0.00065 0 -0.00103135934238 -0.000791389857711 0 -0.000919238815543 -0.000919238815543 0 -0.000791389857711 -0.00103135934238 0 -0.00065 -0.00112583302492 0 -0.000497488462075 -0.00120104339226 0 -0.000336464758633 -0.00125570357418 0 -0.000169684049886 -0.00128887831979 0 -2.38806125834e-19 -0.0013 0 0.000169684049886 -0.00128887831979 0 0.000336464758633 -0.00125570357418 0 0.000497488462075 -0.00120104339226 0 0.00065 -0.00112583302492 0 0.000791389857711 -0.00103135934238 0 0.000919238815543 -0.000919238815543 0 0.00103135934238 -0.000791389857711 0 0.00112583302492 -0.00065 0 0.00120104339226 -0.000497488462075 0 0.00125570357418 -0.000336464758633 0 0.00128887831979 -0.000169684049886 0.006 0.00175 0 0.006 0.0017350285074 0.000228420836385 0.006 0.00169037019601 0.000452933328929 0.006 0.00161678918189 0.000669696006639 0.006 0.00151554445662 0.000875 0.006 0.00138836834551 0.00106533250077 0.006 0.00123743686708 0.00123743686708 0.006 0.00106533250077 0.00138836834551 0.006 0.000875 0.00151554445662 0.006 0.000669696006639 0.00161678918189 0.006 0.000452933328929 0.00169037019601 0.006 0.000228420836385 0.0017350285074 0.006 1.07156594925e-19 0.00175 0.006 -0.000228420836385 0.0017350285074 0.006 -0.000452933328929 0.00169037019601 0.006 -0.000669696006639 0.00161678918189 0.006 -0.000875 0.00151554445662 0.006 -0.00106533250077 0.00138836834551 0.006 -0.00123743686708 0.00123743686708 0.006 -0.00138836834551 0.00106533250077 0.006 -0.00151554445662 0.000875 0.006 -0.00161678918189 0.000669696006639 0.006 -0.00169037019601 0.000452933328929 0.006 -0.0017350285074 0.000228420836385 0.006 -0.00175 2.14313189851e-19 0.006 -0.0017350285074 -0.000228420836385 0.006 -0.00169037019601 -0.000452933328929 0.006 -0.00161678918189 -0.000669696006639 0.006 -0.00151554445662 -0.000875 0.006 -0.00138836834551 -0.00106533250077 0.006 -0.00123743686708 -0.00123743686708 0.006 -0.00106533250077 -0.00138836834551 0.006 -0.000875 -0.00151554445662 0.006 -0.000669696006639 -0.00161678918189 0.006 -0.000452933328929 -0.00169037019601 0.006 -0.000228420836385 -0.0017350285074 0.006 -3.21469784776e-19 -0.00175 0.006 0.000228420836385 -0.0017350285074 0.006 0.000452933328929 -0.00169037019601 0.006 0.000669696006639 -0.00161678918189 0.006 0.000875 -0.00151554445662 0.006 0.00106533250077 -0.00138836834551 0.006 0.00123743686708 -0.00123743686708 0.006 0.00138836834551 -0.00106533250077 0.006 0.00151554445662 -0.000875 0.006 0.00161678918189 -0.000669696006639 0.006 0.00169037019601 -0.000452933328929 0.006 0.0017350285074 -0.000228420836385 0.006 0.0013 0 0.006 0.00128887831979 0.000169684049886 0.006 0.00125570357418 0.000336464758633 0.006 0.00120104339226 0.000497488462075 0.006 0.00112583302492 0.00065 0.006 0.00103135934238 0.000791389857711 0.006 0.000919238815543 0.000919238815543 0.006 0.000791389857711 0.00103135934238 0.006 0.00065 0.00112583302492 0.006 0.000497488462075 0.00120104339226 0.006 0.000336464758633 0.00125570357418 0.006 0.000169684049886 0.00128887831979 0.006 7.96020419446e-20 0.0013 0.006 -0.000169684049886 0.00128887831979 0.006 -0.000336464758633 0.00125570357418 0.006 -0.000497488462075 0.00120104339226 0.006 -0.00065 0.00112583302492 0.006 -0.000791389857711 0.00103135934238 0.006 -0.000919238815543 0.000919238815543 0.006 -0.00103135934238 0.000791389857711 0.006 -0.00112583302492 0.00065 0.006 -0.00120104339226 0.000497488462075 0.006 -0.00125570357418 0.000336464758633 0.006 -0.00128887831979 0.000169684049886 0.006 -0.0013 1.59204083889e-19 0.006 -0.00128887831979 -0.000169684049886 0.006 -0.00125570357418 -0.000336464758633 0.006 -0.00120104339226 -0.000497488462075 0.006 -0.00112583302492 -0.00065 0.006 -0.00103135934238 -0.000791389857711 0.006 -0.000919238815543 -0.000919238815543 0.006 -0.000791389857711 -0.00103135934238 0.006 -0.00065 -0.00112583302492 0.006 -0.000497488462075 -0.00120104339226 0.006 -0.000336464758633 -0.00125570357418 0.006 -0.000169684049886 -0.00128887831979 0.006 -2.38806125834e-19 -0.0013 0.006 0.000169684049886 -0.00128887831979 0.006 0.000336464758633 -0.00125570357418 0.006 0.000497488462075 -0.00120104339226 0.006 0.00065 -0.00112583302492 0.006 0.000791389857711 -0.00103135934238 0.006 0.000919238815543 -0.000919238815543 0.006 0.00103135934238 -0.000791389857711 0.006 0.00112583302492 -0.00065 0.006 0.00120104339226 -0.000497488462075 0.006 0.00125570357418 -0.000336464758633 0.006 0.00128887831979 -0.000169684049886" face="0 1 97 0 97 96 48 144 145 48 145 49 0 48 49 0 49 1 96 97 145 96 145 144 1 2 98 1 98 97 49 145 146 49 146 50 1 49 50 1 50 2 97 98 146 97 146 145 2 3 99 2 99 98 50 146 147 50 147 51 2 50 51 2 51 3 98 99 147 98 147 146 3 4 100 3 100 99 51 147 148 51 148 52 3 51 52 3 52 4 99 100 148 99 148 147 4 5 101 4 101 100 52 148 149 52 149 53 4 52 53 4 53 5 100 101 149 100 149 148 5 6 102 5 102 101 53 149 150 53 150 54 5 53 54 5 54 6 101 102 150 101 150 149 6 7 103 6 103 102 54 150 151 54 151 55 6 54 55 6 55 7 102 103 151 102 151 150 7 8 104 7 104 103 55 151 152 55 152 56 7 55 56 7 56 8 103 104 152 103 152 151 8 9 105 8 105 104 56 152 153 56 153 57 8 56 57 8 57 9 104 105 153 104 153 152 9 10 106 9 106 105 57 153 154 57 154 58 9 57 58 9 58 10 105 106 154 105 154 153 10 11 107 10 107 106 58 154 155 58 155 59 10 58 59 10 59 11 106 107 155 106 155 154 11 12 108 11 108 107 59 155 156 59 156 60 11 59 60 11 60 12 107 108 156 107 156 155 12 13 109 12 109 108 60 156 157 60 157 61 12 60 61 12 61 13 108 109 157 108 157 156 13 14 110 13 110 109 61 157 158 61 158 62 13 61 62 13 62 14 109 110 158 109 158 157 14 15 111 14 111 110 62 158 159 62 159 63 14 62 63 14 63 15 110 111 159 110 159 158 15 16 112 15 112 111 63 159 160 63 160 64 15 63 64 15 64 16 111 112 160 111 160 159 16 17 113 16 113 112 64 160 161 64 161 65 16 64 65 16 65 17 112 113 161 112 161 160 17 18 114 17 114 113 65 161 162 65 162 66 17 65 66 17 66 18 113 114 162 113 162 161 18 19 115 18 115 114 66 162 163 66 163 67 18 66 67 18 67 19 114 115 163 114 163 162 19 20 116 19 116 115 67 163 164 67 164 68 19 67 68 19 68 20 115 116 164 115 164 163 20 21 117 20 117 116 68 164 165 68 165 69 20 68 69 20 69 21 116 117 165 116 165 164 21 22 118 21 118 117 69 165 166 69 166 70 21 69 70 21 70 22 117 118 166 117 166 165 22 23 119 22 119 118 70 166 167 70 167 71 22 70 71 22 71 23 118 119 167 118 167 166 23 24 120 23 120 119 71 167 168 71 168 72 23 71 72 23 72 24 119 120 168 119 168 167 24 25 121 24 121 120 72 168 169 72 169 73 24 72 73 24 73 25 120 121 169 120 169 168 25 26 122 25 122 121 73 169 170 73 170 74 25 73 74 25 74 26 121 122 170 121 170 169 26 27 123 26 123 122 74 170 171 74 171 75 26 74 75 26 75 27 122 123 171 122 171 170 27 28 124 27 124 123 75 171 172 75 172 76 27 75 76 27 76 28 123 124 172 123 172 171 28 29 125 28 125 124 76 172 173 76 173 77 28 76 77 28 77 29 124 125 173 124 173 172 29 30 126 29 126 125 77 173 174 77 174 78 29 77 78 29 78 30 125 126 174 125 174 173 30 31 127 30 127 126 78 174 175 78 175 79 30 78 79 30 79 31 126 127 175 126 175 174 31 32 128 31 128 127 79 175 176 79 176 80 31 79 80 31 80 32 127 128 176 127 176 175 32 33 129 32 129 128 80 176 177 80 177 81 32 80 81 32 81 33 128 129 177 128 177 176 33 34 130 33 130 129 81 177 178 81 178 82 33 81 82 33 82 34 129 130 178 129 178 177 34 35 131 34 131 130 82 178 179 82 179 83 34 82 83 34 83 35 130 131 179 130 179 178 35 36 132 35 132 131 83 179 180 83 180 84 35 83 84 35 84 36 131 132 180 131 180 179 36 37 133 36 133 132 84 180 181 84 181 85 36 84 85 36 85 37 132 133 181 132 181 180 37 38 134 37 134 133 85 181 182 85 182 86 37 85 86 37 86 38 133 134 182 133 182 181 38 39 135 38 135 134 86 182 183 86 183 87 38 86 87 38 87 39 134 135 183 134 183 182 39 40 136 39 136 135 87 183 184 87 184 88 39 87 88 39 88 40 135 136 184 135 184 183 40 41 137 40 137 136 88 184 185 88 185 89 40 88 89 40 89 41 136 137 185 136 185 184 41 42 138 41 138 137 89 185 186 89 186 90 41 89 90 41 90 42 137 138 186 137 186 185 42 43 139 42 139 138 90 186 187 90 187 91 42 90 91 42 91 43 138 139 187 138 187 186 43 44 140 43 140 139 91 187 188 91 188 92 43 91 92 43 92 44 139 140 188 139 188 187 44 45 141 44 141 140 92 188 189 92 189 93 44 92 93 44 93 45 140 141 189 140 189 188 45 46 142 45 142 141 93 189 190 93 190 94 45 93 94 45 94 46 141 142 190 141 190 189 46 47 143 46 143 142 94 190 191 94 191 95 46 94 95 46 95 47 142 143 191 142 191 190 47 0 96 47 96 143 95 191 144 95 144 48 47 95 48 47 48 0 143 96 144 143 144 191" />
+  </asset>
+  <worldbody>
+    <geom name="floor" size="0 0 0.25" type="plane" condim="3" material="plane" />
+    <light pos="30 30 30" dir="0 -0.447214 -0.894427" type="directional" ambient="0.3 0.3 0.3" diffuse="0.5 0.5 0.5" specular="0.5 0.5 0.5" />
+    <body name="pipe" pos="0.3138 0.015 1.054" quat="0.707388 0 0 -0.706825">
+      <joint name="lung_breath_translation" pos="0 0 0" axis="0 1 0" type="slide" limited="false" armature="1000000" />
+      <joint name="lung_breath_rotation" pos="0.016355 -0.098829 0.043317" axis="1 0 0" limited="false" armature="1000000" />
+      <geom name="bronchial_visual" pos="0.0072 -0.004 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.8 0.2 0.2 0.15" mesh="visual_mesh" />
+      <flexcomp name="bronchial_wall_nonconvex" type="mesh" file="assets/lung_wall_protected40k_v3_iter01.stl" rigid="true" scale="0.001 0.001 0.001" radius="0.00025" rgba="0.05 0.85 0.18 0.42" group="4" pos="0.0072 -0.004 0" quat="1 0 0 0">
+        <contact selfcollide="none" contype="1" conaffinity="1" priority="10" condim="1" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" />
+      </flexcomp>
+    </body>
+    <body name="base_link" pos="-0.38279 0.00293 1.00064">
+      <geom type="mesh" group="2" rgba="0.792157 0.819608 0.933333 1" mesh="base_link" />
+      <body name="slid_base">
+        <inertial pos="0.03293 7.3319e-05 0.016441" quat="0.000144867 0.705902 0.000144374 0.708309" mass="0.419" diaginertia="0.0187072 0.018638 0.000128635" />
+        <joint name="slid_base" pos="0 0 0" axis="0 0 1" />
+        <geom type="mesh" group="2" rgba="0.75294 0.75294 0.75294 1" mesh="slid_base" />
+        <body name="slid_M" pos="-0.2 0 0.0195">
+          <inertial pos="0.012817 0.0243347 0.035479" quat="0.646657 0.297989 -0.319545 0.625243" mass="0.743603" diaginertia="0.0033383 0.00264726 0.0020156" />
+          <joint name="slid_M" pos="0 0 0" axis="1 0 0" type="slide" range="0 0.577" armature="0.1" damping="5" frictionloss="0.2" />
+          <geom type="mesh" group="1" rgba="0.45294 0.45294 0.45294 1" mesh="slid_M" />
+          <geom pos="0.0988 0 0.074501" quat="1 0 0 0" type="mesh" group="1" density="1" rgba="0.85294 0.85294 0.75294 1" mesh="qudong1" />
+          <geom pos="0.0988 0 0.074501" quat="1 0 0 0" type="mesh" group="1" density="1" rgba="0.85294 0.85294 0.75294 1" mesh="qudong2" />
+          <body name="base_plate" pos="0.0988 0 0.0745">
+            <geom size="0.004 0.001" quat="0.707388 0 0.706825 0" type="cylinder" contype="1" condim="1" friction="0 0 0" solref="0.002" solimp="0.95 0.99" margin="0.00015" />
+            <site name="base_s1" pos="0 0.00175 0" size="0.001" rgba="1 0 0 1" />
+            <site name="base_s2" pos="0 0.000875 0.001516" size="0.001" rgba="1 1 0 1" />
+            <site name="base_s3" pos="0 -0.000875 0.001516" size="0.001" rgba="0 1 0 1" />
+            <site name="base_s4" pos="0 -0.00175 0" size="0.001" rgba="0 1 1 1" />
+            <site name="base_s5" pos="0 -0.000875 -0.001516" size="0.001" rgba="0 0 1 1" />
+            <site name="base_s6" pos="0 0.000875 -0.001516" size="0.001" rgba="1 0 1 1" />
+            <body name="cable_stiff">
+              <body name="cable_stiffB_first">
+                <geom name="cable_stiffG0" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                <geom name="smooth_collision_cable_stiffG0" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                <geom name="smooth_collision_cable_stiffG0__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                <site name="cable_stiffS_first" pos="0 0 0" group="3" />
+                <body name="cable_stiffB_1" pos="0.0216667 0 0">
+                  <joint name="cable_stiffJ_1" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                  <geom name="cable_stiffG1" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                  <geom name="smooth_collision_cable_stiffG1" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                  <geom name="smooth_collision_cable_stiffG1__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                  <body name="cable_stiffB_2" pos="0.0216667 0 0">
+                    <joint name="cable_stiffJ_2" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                    <geom name="cable_stiffG2" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                    <geom name="smooth_collision_cable_stiffG2" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                    <geom name="smooth_collision_cable_stiffG2__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                    <body name="cable_stiffB_3" pos="0.0216667 0 0">
+                      <joint name="cable_stiffJ_3" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                      <geom name="cable_stiffG3" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                      <geom name="smooth_collision_cable_stiffG3" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                      <geom name="smooth_collision_cable_stiffG3__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                      <body name="cable_stiffB_4" pos="0.0216667 0 0">
+                        <joint name="cable_stiffJ_4" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                        <geom name="cable_stiffG4" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                        <geom name="smooth_collision_cable_stiffG4" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                        <geom name="smooth_collision_cable_stiffG4__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                        <body name="cable_stiffB_5" pos="0.0216667 0 0">
+                          <joint name="cable_stiffJ_5" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                          <geom name="cable_stiffG5" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                          <geom name="smooth_collision_cable_stiffG5" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                          <geom name="smooth_collision_cable_stiffG5__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                          <body name="cable_stiffB_6" pos="0.0216667 0 0">
+                            <joint name="cable_stiffJ_6" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                            <geom name="cable_stiffG6" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                            <geom name="smooth_collision_cable_stiffG6" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                            <geom name="smooth_collision_cable_stiffG6__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                            <body name="cable_stiffB_7" pos="0.0216667 0 0">
+                              <joint name="cable_stiffJ_7" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                              <geom name="cable_stiffG7" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                              <geom name="smooth_collision_cable_stiffG7" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                              <geom name="smooth_collision_cable_stiffG7__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                              <body name="cable_stiffB_8" pos="0.0216667 0 0">
+                                <joint name="cable_stiffJ_8" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                <geom name="cable_stiffG8" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                <geom name="smooth_collision_cable_stiffG8" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                <geom name="smooth_collision_cable_stiffG8__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                <body name="cable_stiffB_9" pos="0.0216667 0 0">
+                                  <joint name="cable_stiffJ_9" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                  <geom name="cable_stiffG9" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                  <geom name="smooth_collision_cable_stiffG9" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                  <geom name="smooth_collision_cable_stiffG9__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                  <body name="cable_stiffB_10" pos="0.0216667 0 0">
+                                    <joint name="cable_stiffJ_10" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                    <geom name="cable_stiffG10" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                    <geom name="smooth_collision_cable_stiffG10" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                    <geom name="smooth_collision_cable_stiffG10__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                    <body name="cable_stiffB_11" pos="0.0216667 0 0">
+                                      <joint name="cable_stiffJ_11" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                      <geom name="cable_stiffG11" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                      <geom name="smooth_collision_cable_stiffG11" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                      <geom name="smooth_collision_cable_stiffG11__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                      <body name="cable_stiffB_12" pos="0.0216667 0 0">
+                                        <joint name="cable_stiffJ_12" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                        <geom name="cable_stiffG12" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                        <geom name="smooth_collision_cable_stiffG12" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                        <geom name="smooth_collision_cable_stiffG12__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                        <body name="cable_stiffB_13" pos="0.0216667 0 0">
+                                          <joint name="cable_stiffJ_13" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                          <geom name="cable_stiffG13" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                          <geom name="smooth_collision_cable_stiffG13" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                          <geom name="smooth_collision_cable_stiffG13__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                          <body name="cable_stiffB_14" pos="0.0216667 0 0">
+                                            <joint name="cable_stiffJ_14" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                            <geom name="cable_stiffG14" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                            <geom name="smooth_collision_cable_stiffG14" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                            <geom name="smooth_collision_cable_stiffG14__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                            <body name="cable_stiffB_15" pos="0.0216666 0 0">
+                                              <joint name="cable_stiffJ_15" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                              <geom name="cable_stiffG15" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                              <geom name="smooth_collision_cable_stiffG15" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                              <geom name="smooth_collision_cable_stiffG15__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                              <body name="cable_stiffB_16" pos="0.0216667 0 0">
+                                                <joint name="cable_stiffJ_16" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                                <geom name="cable_stiffG16" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                <geom name="smooth_collision_cable_stiffG16" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                <geom name="smooth_collision_cable_stiffG16__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                <body name="cable_stiffB_17" pos="0.0216667 0 0">
+                                                  <joint name="cable_stiffJ_17" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                                  <geom name="cable_stiffG17" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                  <geom name="smooth_collision_cable_stiffG17" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                  <geom name="smooth_collision_cable_stiffG17__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                  <body name="cable_stiffB_18" pos="0.0216666 0 0">
+                                                    <joint name="cable_stiffJ_18" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                                    <geom name="cable_stiffG18" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                    <geom name="smooth_collision_cable_stiffG18" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                    <geom name="smooth_collision_cable_stiffG18__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                    <body name="cable_stiffB_19" pos="0.0216667 0 0">
+                                                      <joint name="cable_stiffJ_19" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                                      <geom name="cable_stiffG19" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                      <geom name="smooth_collision_cable_stiffG19" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                      <geom name="smooth_collision_cable_stiffG19__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                      <body name="cable_stiffB_20" pos="0.0216667 0 0">
+                                                        <joint name="cable_stiffJ_20" pos="0 0 0" type="ball" group="3" stiffness="500" armature="0.01" damping="10" />
+                                                        <geom name="cable_stiffG20" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                        <geom name="smooth_collision_cable_stiffG20" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                        <geom name="smooth_collision_cable_stiffG20__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                        <body name="cable_stiffB_21" pos="0.0216667 0 0">
+                                                          <joint name="cable_stiffJ_21" pos="0 0 0" type="ball" group="3" stiffness="240" limited="true" range="0 0.0349065850399" armature="0.01" damping="8" />
+                                                          <geom name="cable_stiffG21" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                          <geom name="smooth_collision_cable_stiffG21" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                          <geom name="smooth_collision_cable_stiffG21__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                          <body name="cable_stiffB_22" pos="0.0216666 0 0">
+                                                            <joint name="cable_stiffJ_22" pos="0 0 0" type="ball" group="3" stiffness="90" limited="true" range="0 0.0523598775598" armature="0.01" damping="5" />
+                                                            <geom name="cable_stiffG22" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                            <geom name="smooth_collision_cable_stiffG22" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                            <geom name="smooth_collision_cable_stiffG22__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                            <body name="cable_stiffB_23" pos="0.0216667 0 0">
+                                                              <joint name="cable_stiffJ_23" pos="0 0 0" type="ball" group="3" stiffness="24" limited="true" range="0 0.0698131700798" armature="0.01" damping="3" />
+                                                              <geom name="cable_stiffG23" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                              <geom name="smooth_collision_cable_stiffG23" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                              <geom name="smooth_collision_cable_stiffG23__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                              <body name="cable_stiffB_24" pos="0.0216666 0 0">
+                                                                <joint name="cable_stiffJ_24" pos="0 0 0" type="ball" group="3" stiffness="8" limited="true" range="0 0.10471975512" armature="0.01" damping="1.6" />
+                                                                <geom name="cable_stiffG24" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                                <geom name="smooth_collision_cable_stiffG24" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                <geom name="smooth_collision_cable_stiffG24__core" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                <body name="cable_stiffB_25" pos="0.0216667 0 0">
+                                                                  <joint name="cable_stiffJ_25" pos="0 0 0" type="ball" group="3" stiffness="6" limited="true" range="0 0.13962634016" armature="0.01" damping="1.4" />
+                                                                  <geom name="cable_stiffG25" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                                  <geom name="smooth_collision_cable_stiffG25" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                  <geom name="smooth_collision_cable_stiffG25__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                  <body name="cable_stiffB_26" pos="0.0216666 0 0">
+                                                                    <joint name="cable_stiffJ_26" pos="0 0 0" type="ball" group="3" stiffness="4.5" limited="true" range="0 0.174532925199" armature="0.01" damping="1.2" />
+                                                                    <geom name="cable_stiffG26" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                                    <geom name="smooth_collision_cable_stiffG26" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                    <geom name="smooth_collision_cable_stiffG26__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                    <body name="cable_stiffB_27" pos="0.0216666 0 0">
+                                                                      <joint name="cable_stiffJ_27" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.01" damping="1" />
+                                                                      <geom name="cable_stiffG27" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                                      <geom name="smooth_collision_cable_stiffG27" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                      <geom name="smooth_collision_cable_stiffG27__core" size="0.00175 0.0108334" pos="0.0108334 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                      <body name="cable_stiffB_28" pos="0.0216667 0 0">
+                                                                        <joint name="cable_stiffJ_28" pos="0 0 0" type="ball" group="3" stiffness="2" limited="true" range="0 0.261799387799" armature="0.01" damping="0.8" />
+                                                                        <geom name="cable_stiffG28" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="0.0001" rgba="0.8 0.2 0.1 1" />
+                                                                        <geom name="smooth_collision_cable_stiffG28" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                        <geom name="smooth_collision_cable_stiffG28__core" size="0.00175 0.0108333" pos="0.0108333 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                        <body name="cable_stiffB_transition_0" pos="0.0216666 0 0">
+                                                                          <joint name="cable_stiffJ_transition_0" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                          <geom name="cable_stiffG_transition_0" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                          <geom name="smooth_collision_cable_stiffG_transition_0" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                          <geom name="smooth_collision_cable_stiffG_transition_0__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                          <body name="cable_stiffB_transition_1" pos="0.0036111 0 0">
+                                                                            <joint name="cable_stiffJ_transition_1" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                            <geom name="cable_stiffG_transition_1" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                            <geom name="smooth_collision_cable_stiffG_transition_1" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                            <geom name="smooth_collision_cable_stiffG_transition_1__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                            <body name="cable_stiffB_transition_2" pos="0.0036111 0 0">
+                                                                              <joint name="cable_stiffJ_transition_2" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                              <geom name="cable_stiffG_transition_2" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                              <geom name="smooth_collision_cable_stiffG_transition_2" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                              <geom name="smooth_collision_cable_stiffG_transition_2__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                              <body name="cable_stiffB_transition_3" pos="0.0036111 0 0">
+                                                                                <joint name="cable_stiffJ_transition_3" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                                <geom name="cable_stiffG_transition_3" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                                <geom name="smooth_collision_cable_stiffG_transition_3" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                <geom name="smooth_collision_cable_stiffG_transition_3__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                <body name="cable_stiffB_transition_4" pos="0.0036111 0 0">
+                                                                                  <joint name="cable_stiffJ_transition_4" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                                  <geom name="cable_stiffG_transition_4" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                                  <geom name="smooth_collision_cable_stiffG_transition_4" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                  <geom name="smooth_collision_cable_stiffG_transition_4__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                  <body name="cable_stiffB_last" pos="0.0036111 0 0">
+                                                                                    <joint name="cable_stiffJ_last" pos="0 0 0" type="ball" group="3" stiffness="3" limited="true" range="0 0.209439510239" armature="0.00166666666667" damping="0.45" />
+                                                                                    <geom name="cable_stiffG29" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.0004" solimp="0.9999 0.9999 0.0001" margin="0.0003" mass="1.66666666667e-05" rgba="0 0 1 1" />
+                                                                                    <geom name="smooth_collision_cable_stiffG29" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                    <geom name="smooth_collision_cable_stiffG29__core" size="0.00175 0.00180555" pos="0.00180555 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                    <site name="cable_stiffS_last" pos="0.0036111 0 0" group="3" />
+                                                                                    <body name="active_tdcr_base" pos="0.0036111 0 0">
+                                                                                      <geom name="base_disk" size="0.0018 5e-05" pos="-5e-05 0 0" quat="0.707107 0 0.707107 0" type="cylinder" contype="0" conaffinity="0" mass="0" rgba="0.15 0.18 0.22 1" />
+                                                                                      <geom name="section_1_element_0" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="2.43349239569e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                      <geom name="smooth_collision_section_1_element_0" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                      <geom name="smooth_collision_section_1_element_0__core" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                      <site name="base_frame" pos="0 0 0" size="0.00012" rgba="0 0.8 1 1" />
+                                                                                      <site name="measurement_kp_0" pos="0 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                      <site name="wire_1_base" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                      <site name="wire_2_base" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                      <site name="wire_3_base" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                      <site name="wire_4_base" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                      <site name="wire_5_base" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                      <site name="wire_6_base" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                      <geom name="splice_passive_collision" type="capsule" fromto="-0.0036111 0 0 -0.00072222 0 0" size="0.00165" contype="0" conaffinity="0" condim="1" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" group="5" rgba="0.1 0.8 1 0.08" />
+                                                                                      <geom name="splice_collision_fairing" type="capsule" fromto="-0.000902775 0 0 0.002625 0 0" size="0.00145" contype="0" conaffinity="0" condim="1" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.0001" mass="0" group="5" rgba="0.1 0.8 1 0.12" />
+                                                                                      <body name="section_1_joint_body_0" pos="0.000875 0 0">
+                                                                                        <joint name="section_1_joint_0_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                        <joint name="section_1_joint_0_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                        <geom name="section_1_element_1" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                        <geom name="smooth_collision_section_1_element_1" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                        <geom name="smooth_collision_section_1_element_1__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                        <site name="wire_1_section_1_joint_0" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                        <site name="wire_2_section_1_joint_0" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                        <site name="wire_3_section_1_joint_0" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                        <site name="wire_4_section_1_joint_0" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                        <site name="wire_5_section_1_joint_0" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                        <site name="wire_6_section_1_joint_0" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                        <body name="section_1_joint_body_1" pos="0.00175 0 0">
+                                                                                          <joint name="section_1_joint_1_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                          <joint name="section_1_joint_1_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                          <geom name="section_1_element_2" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                          <geom name="smooth_collision_section_1_element_2" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                          <geom name="smooth_collision_section_1_element_2__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                          <site name="wire_1_section_1_joint_1" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                          <site name="wire_2_section_1_joint_1" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                          <site name="wire_3_section_1_joint_1" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                          <site name="wire_4_section_1_joint_1" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                          <site name="wire_5_section_1_joint_1" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                          <site name="wire_6_section_1_joint_1" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                          <body name="section_1_joint_body_2" pos="0.00175 0 0">
+                                                                                            <joint name="section_1_joint_2_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                            <joint name="section_1_joint_2_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                            <geom name="section_1_element_3" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                            <geom name="smooth_collision_section_1_element_3" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                            <geom name="smooth_collision_section_1_element_3__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                            <site name="wire_1_section_1_joint_2" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                            <site name="wire_2_section_1_joint_2" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                            <site name="wire_3_section_1_joint_2" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                            <site name="wire_4_section_1_joint_2" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                            <site name="wire_5_section_1_joint_2" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                            <site name="wire_6_section_1_joint_2" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                            <body name="section_1_joint_body_3" pos="0.00175 0 0">
+                                                                                              <joint name="section_1_joint_3_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                              <joint name="section_1_joint_3_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                              <geom name="section_1_element_4" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                              <geom name="smooth_collision_section_1_element_4" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                              <geom name="smooth_collision_section_1_element_4__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                              <site name="wire_1_section_1_joint_3" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                              <site name="wire_2_section_1_joint_3" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                              <site name="wire_3_section_1_joint_3" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                              <site name="wire_4_section_1_joint_3" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                              <site name="wire_5_section_1_joint_3" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                              <site name="wire_6_section_1_joint_3" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                              <site name="measurement_kp_1" pos="0.000875 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                              <body name="section_1_joint_body_4" pos="0.00175 0 0">
+                                                                                                <joint name="section_1_joint_4_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                <joint name="section_1_joint_4_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                <geom name="section_1_element_5" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                <geom name="smooth_collision_section_1_element_5" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                <geom name="smooth_collision_section_1_element_5__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                <site name="wire_1_section_1_joint_4" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                <site name="wire_2_section_1_joint_4" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                <site name="wire_3_section_1_joint_4" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                <site name="wire_4_section_1_joint_4" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                <site name="wire_5_section_1_joint_4" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                <site name="wire_6_section_1_joint_4" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                <body name="section_1_joint_body_5" pos="0.00175 0 0">
+                                                                                                  <joint name="section_1_joint_5_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                  <joint name="section_1_joint_5_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                  <geom name="section_1_element_6" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                  <geom name="smooth_collision_section_1_element_6" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                  <geom name="smooth_collision_section_1_element_6__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                  <site name="wire_1_section_1_joint_5" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                  <site name="wire_2_section_1_joint_5" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                  <site name="wire_3_section_1_joint_5" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                  <site name="wire_4_section_1_joint_5" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                  <site name="wire_5_section_1_joint_5" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                  <site name="wire_6_section_1_joint_5" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                  <body name="section_1_joint_body_6" pos="0.00175 0 0">
+                                                                                                    <joint name="section_1_joint_6_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                    <joint name="section_1_joint_6_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                    <geom name="section_1_element_7" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                    <geom name="smooth_collision_section_1_element_7" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                    <geom name="smooth_collision_section_1_element_7__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                    <site name="wire_1_section_1_joint_6" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                    <site name="wire_2_section_1_joint_6" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                    <site name="wire_3_section_1_joint_6" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                    <site name="wire_4_section_1_joint_6" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                    <site name="wire_5_section_1_joint_6" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                    <site name="wire_6_section_1_joint_6" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                    <body name="section_1_joint_body_7" pos="0.00175 0 0">
+                                                                                                      <joint name="section_1_joint_7_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                      <joint name="section_1_joint_7_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                      <geom name="section_1_element_8" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                      <geom name="smooth_collision_section_1_element_8" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                      <geom name="smooth_collision_section_1_element_8__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                      <site name="wire_1_section_1_joint_7" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                      <site name="wire_2_section_1_joint_7" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                      <site name="wire_3_section_1_joint_7" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                      <site name="wire_4_section_1_joint_7" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                      <site name="wire_5_section_1_joint_7" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                      <site name="wire_6_section_1_joint_7" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                      <site name="measurement_kp_2" pos="0.000875 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                                      <body name="section_1_joint_body_8" pos="0.00175 0 0">
+                                                                                                        <joint name="section_1_joint_8_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                        <joint name="section_1_joint_8_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                        <geom name="section_1_element_9" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                        <geom name="smooth_collision_section_1_element_9" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                        <geom name="smooth_collision_section_1_element_9__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                        <site name="wire_1_section_1_joint_8" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                        <site name="wire_2_section_1_joint_8" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                        <site name="wire_3_section_1_joint_8" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                        <site name="wire_4_section_1_joint_8" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                        <site name="wire_5_section_1_joint_8" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                        <site name="wire_6_section_1_joint_8" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                        <body name="section_1_joint_body_9" pos="0.00175 0 0">
+                                                                                                          <joint name="section_1_joint_9_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                          <joint name="section_1_joint_9_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                          <geom name="section_1_element_10" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                          <geom name="smooth_collision_section_1_element_10" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                          <geom name="smooth_collision_section_1_element_10__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                          <site name="wire_1_section_1_joint_9" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                          <site name="wire_2_section_1_joint_9" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                          <site name="wire_3_section_1_joint_9" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                          <site name="wire_4_section_1_joint_9" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                          <site name="wire_5_section_1_joint_9" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                          <site name="wire_6_section_1_joint_9" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                          <body name="section_1_joint_body_10" pos="0.00175 0 0">
+                                                                                                            <joint name="section_1_joint_10_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                            <joint name="section_1_joint_10_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                            <geom name="section_1_element_11" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                            <geom name="smooth_collision_section_1_element_11" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                            <geom name="smooth_collision_section_1_element_11__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                            <site name="wire_1_section_1_joint_10" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                            <site name="wire_2_section_1_joint_10" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                            <site name="wire_3_section_1_joint_10" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                            <site name="wire_4_section_1_joint_10" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                            <site name="wire_5_section_1_joint_10" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                            <site name="wire_6_section_1_joint_10" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                            <body name="section_1_joint_body_11" pos="0.00175 0 0">
+                                                                                                              <joint name="section_1_joint_11_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                              <joint name="section_1_joint_11_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                              <geom name="section_1_element_12" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="2.43349239569e-05" rgba="0.25 0.55 0.9 0.72" />
+                                                                                                              <geom name="smooth_collision_section_1_element_12" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                              <geom name="smooth_collision_section_1_element_12__core" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                              <site name="wire_1_section_1_joint_11" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                              <site name="wire_2_section_1_joint_11" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                              <site name="wire_3_section_1_joint_11" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                              <site name="wire_4_section_1_joint_11" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                              <site name="wire_5_section_1_joint_11" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                              <site name="wire_6_section_1_joint_11" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                              <body name="seg2_body" pos="0.000875 0 0">
+                                                                                                                <geom name="inter_section_rigid" size="0.00175 0.003" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" mass="0" rgba="0.22 0.25 0.3 1" />
+                                                                                                                <geom name="inter_section_rigid_collision" size="0.00175 0.00125" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" margin="0.00015" mass="0" rgba="0.22 0.25 0.3 0" solimp="0.95 0.99 0.001" />
+                                                                                                                <geom name="inter_section_rigid_collision__core" size="0.00175 0.00125" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" margin="0.00015" mass="0" rgba="0.22 0.25 0.3 0" solimp="0.95 0.99 0.001" />
+                                                                                                                <geom name="section_interface_collision_fairing" size="0.00155 0.005625" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="0" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002" solimp="0.95 0.99" margin="0.00015" mass="0" rgba="0.2 0.9 0.6 0.1" />
+                                                                                                                <site name="interface_center" pos="0 0 0" size="0.00015" rgba="0 1 0 1" />
+                                                                                                                <site name="measurement_kp_3" pos="0 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                                                <site name="wire_1_interface_inlet" pos="0 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_2_interface_inlet" pos="0 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_3_interface_inlet" pos="0 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_4_interface_inlet" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="wire_5_interface_inlet" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="wire_6_interface_inlet" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="wire_1_interface" pos="0.006 0.00154 0" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_2_interface" pos="0.006 -0.00077 0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_3_interface" pos="0.006 -0.00077 -0.00133368" size="7.5e-05" group="3" rgba="1 0 0.9 1" />
+                                                                                                                <site name="wire_4_interface" pos="0.006 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="wire_5_interface" pos="0.006 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="wire_6_interface" pos="0.006 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                <site name="s1" pos="0 0.00154 0" size="7.5e-05" rgba="1 0 0 1" />
+                                                                                                                <site name="s3" pos="0 -0.00077 0.00133368" size="7.5e-05" rgba="1 0 0 1" />
+                                                                                                                <site name="s5" pos="0 -0.00077 -0.00133368" size="7.5e-05" rgba="1 0 0 1" />
+                                                                                                                <body name="section_2_mount" pos="0.006 0 0">
+                                                                                                                  <geom name="section_2_element_0" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="2.43349239569e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                  <geom name="smooth_collision_section_2_element_0" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                  <geom name="smooth_collision_section_2_element_0__core" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                  <body name="section_2_joint_body_0" pos="0.000875 0 0">
+                                                                                                                    <joint name="section_2_joint_0_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                    <joint name="section_2_joint_0_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                    <geom name="section_2_element_1" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                    <geom name="smooth_collision_section_2_element_1" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                    <geom name="smooth_collision_section_2_element_1__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                    <site name="wire_4_section_2_joint_0" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                    <site name="wire_5_section_2_joint_0" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                    <site name="wire_6_section_2_joint_0" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                    <body name="section_2_joint_body_1" pos="0.00175 0 0">
+                                                                                                                      <joint name="section_2_joint_1_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                      <joint name="section_2_joint_1_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                      <geom name="section_2_element_2" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                      <geom name="smooth_collision_section_2_element_2" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                      <geom name="smooth_collision_section_2_element_2__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                      <site name="wire_4_section_2_joint_1" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                      <site name="wire_5_section_2_joint_1" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                      <site name="wire_6_section_2_joint_1" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                      <body name="section_2_joint_body_2" pos="0.00175 0 0">
+                                                                                                                        <joint name="section_2_joint_2_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                        <joint name="section_2_joint_2_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                        <geom name="section_2_element_3" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                        <geom name="smooth_collision_section_2_element_3" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                        <geom name="smooth_collision_section_2_element_3__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                        <site name="wire_4_section_2_joint_2" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                        <site name="wire_5_section_2_joint_2" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                        <site name="wire_6_section_2_joint_2" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                        <body name="section_2_joint_body_3" pos="0.00175 0 0">
+                                                                                                                          <joint name="section_2_joint_3_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                          <joint name="section_2_joint_3_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                          <geom name="section_2_element_4" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                          <geom name="smooth_collision_section_2_element_4" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                          <geom name="smooth_collision_section_2_element_4__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                          <site name="wire_4_section_2_joint_3" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                          <site name="wire_5_section_2_joint_3" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                          <site name="wire_6_section_2_joint_3" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                          <site name="measurement_kp_4" pos="0.000875 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                                                          <body name="section_2_joint_body_4" pos="0.00175 0 0">
+                                                                                                                            <joint name="section_2_joint_4_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                            <joint name="section_2_joint_4_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                            <geom name="section_2_element_5" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                            <geom name="smooth_collision_section_2_element_5" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                            <geom name="smooth_collision_section_2_element_5__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                            <site name="wire_4_section_2_joint_4" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                            <site name="wire_5_section_2_joint_4" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                            <site name="wire_6_section_2_joint_4" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                            <body name="section_2_joint_body_5" pos="0.00175 0 0">
+                                                                                                                              <joint name="section_2_joint_5_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                              <joint name="section_2_joint_5_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                              <geom name="section_2_element_6" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                              <geom name="smooth_collision_section_2_element_6" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                              <geom name="smooth_collision_section_2_element_6__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                              <site name="wire_4_section_2_joint_5" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                              <site name="wire_5_section_2_joint_5" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                              <site name="wire_6_section_2_joint_5" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                              <body name="section_2_joint_body_6" pos="0.00175 0 0">
+                                                                                                                                <joint name="section_2_joint_6_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                <joint name="section_2_joint_6_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                <geom name="section_2_element_7" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                <geom name="smooth_collision_section_2_element_7" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                <geom name="smooth_collision_section_2_element_7__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                <site name="wire_4_section_2_joint_6" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                <site name="wire_5_section_2_joint_6" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                <site name="wire_6_section_2_joint_6" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                <body name="section_2_joint_body_7" pos="0.00175 0 0">
+                                                                                                                                  <joint name="section_2_joint_7_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                  <joint name="section_2_joint_7_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                  <geom name="section_2_element_8" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                  <geom name="smooth_collision_section_2_element_8" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                  <geom name="smooth_collision_section_2_element_8__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                  <site name="wire_4_section_2_joint_7" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                  <site name="wire_5_section_2_joint_7" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                  <site name="wire_6_section_2_joint_7" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                  <site name="measurement_kp_5" pos="0.000875 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                                                                  <body name="section_2_joint_body_8" pos="0.00175 0 0">
+                                                                                                                                    <joint name="section_2_joint_8_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                    <joint name="section_2_joint_8_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                    <geom name="section_2_element_9" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                    <geom name="smooth_collision_section_2_element_9" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                    <geom name="smooth_collision_section_2_element_9__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                    <site name="wire_4_section_2_joint_8" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                    <site name="wire_5_section_2_joint_8" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                    <site name="wire_6_section_2_joint_8" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                    <body name="section_2_joint_body_9" pos="0.00175 0 0">
+                                                                                                                                      <joint name="section_2_joint_9_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                      <joint name="section_2_joint_9_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                      <geom name="section_2_element_10" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                      <geom name="smooth_collision_section_2_element_10" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                      <geom name="smooth_collision_section_2_element_10__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                      <site name="wire_4_section_2_joint_9" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                      <site name="wire_5_section_2_joint_9" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                      <site name="wire_6_section_2_joint_9" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                      <body name="section_2_joint_body_10" pos="0.00175 0 0">
+                                                                                                                                        <joint name="section_2_joint_10_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                        <joint name="section_2_joint_10_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                        <geom name="section_2_element_11" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="4.86698479137e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                        <geom name="smooth_collision_section_2_element_11" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                        <geom name="smooth_collision_section_2_element_11__core" size="0.00175 0.000875" pos="0.000875 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                        <site name="wire_4_section_2_joint_10" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                        <site name="wire_5_section_2_joint_10" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                        <site name="wire_6_section_2_joint_10" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                        <body name="section_2_joint_body_11" pos="0.00175 0 0">
+                                                                                                                                          <joint name="section_2_joint_11_y" pos="0 0 0" axis="0 1 0" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                          <joint name="section_2_joint_11_z" pos="0 0 0" axis="0 0 1" stiffness="0.0585486" limited="true" range="-0.35 0.35" armature="1e-10" damping="0.006" />
+                                                                                                                                          <geom name="section_2_element_12" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="0" conaffinity="0" condim="1" friction="0.3 0.001" solref="0.005 2" margin="5e-05" mass="2.43349239569e-05" rgba="0.25 0.82 0.52 0.72" />
+                                                                                                                                          <geom name="smooth_collision_section_2_element_12" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                          <geom name="smooth_collision_section_2_element_12__core" size="0.00175 0.0004375" pos="0.0004375 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.1 0.8 1 0" />
+                                                                                                                                          <site name="wire_4_section_2_joint_11" pos="0 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                          <site name="wire_5_section_2_joint_11" pos="0 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                          <site name="wire_6_section_2_joint_11" pos="0 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                          <body name="distal_tip_rigid" pos="0.000875 0 0">
+                                                                                                                                            <geom name="distal_tip_rigid" type="mesh" contype="0" conaffinity="0" mass="0" rgba="0.22 0.25 0.3 1" mesh="tip_channel_shell" />
+                                                                                                                                            <geom name="distal_tip_rigid_collision" size="0.00175 0.00125" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="capsule" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.22 0.25 0.3 0" />
+                                                                                                                                            <geom name="distal_tip_rigid_collision__core" size="0.00175 0.00125" pos="0.003 0 0" quat="0.707107 0 -0.707107 0" type="cylinder" contype="1" conaffinity="0" condim="1" group="5" friction="0 0 0" solref="0.002 1" solimp="0.95 0.99 0.001" margin="0.00015" mass="0" rgba="0.22 0.25 0.3 0" />
+                                                                                                                                            <site name="measurement_kp_6" pos="0 0 0" size="0.00022" group="5" rgba="1 0.85 0.05 0.9" />
+                                                                                                                                            <site name="tip_center" pos="0.006 0 0" size="0.00018" rgba="1 0.2 0.1 1" />
+                                                                                                                                            <site name="wire_4_tip" pos="0.006 0.00077 0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                            <site name="wire_5_tip" pos="0.006 -0.00154 0" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                            <site name="wire_6_tip" pos="0.006 0.00077 -0.00133368" size="7.5e-05" group="3" rgba="0.95 0.35 0.05 1" />
+                                                                                                                                            <body name="end_6" pos="0.006 0 0">
+                                                                                                                                              <geom name="end_6_mass_geom" size="1e-05" contype="0" conaffinity="0" mass="0" rgba="0 0 0 0" />
+                                                                                                                                              <site name="seg2_S_last" pos="0 0 0" size="0.0001" rgba="0 0 0 0" />
+                                                                                                                                              <site name="s2" pos="0 0.00077 0.00133368" size="7.5e-05" rgba="1 0.35 0 1" />
+                                                                                                                                              <site name="s4" pos="0 -0.00154 0" size="7.5e-05" rgba="1 0.35 0 1" />
+                                                                                                                                              <site name="s6" pos="0 0.00077 -0.00133368" size="7.5e-05" rgba="1 0.35 0 1" />
+                                                                                                                                              <camera name="tip_camera" pos="-0.001 0 0" quat="0.5 0.5 -0.5 -0.5" fovy="70" />
+                                                                                                                                            </body>
+                                                                                                                                          </body>
+                                                                                                                                        </body>
+                                                                                                                                      </body>
+                                                                                                                                    </body>
+                                                                                                                                  </body>
+                                                                                                                                </body>
+                                                                                                                              </body>
+                                                                                                                            </body>
+                                                                                                                          </body>
+                                                                                                                        </body>
+                                                                                                                      </body>
+                                                                                                                    </body>
+                                                                                                                  </body>
+                                                                                                                </body>
+                                                                                                              </body>
+                                                                                                            </body>
+                                                                                                          </body>
+                                                                                                        </body>
+                                                                                                      </body>
+                                                                                                    </body>
+                                                                                                  </body>
+                                                                                                </body>
+                                                                                              </body>
+                                                                                            </body>
+                                                                                          </body>
+                                                                                        </body>
+                                                                                      </body>
+                                                                                    </body>
+                                                                                  </body>
+                                                                                </body>
+                                                                              </body>
+                                                                            </body>
+                                                                          </body>
+                                                                        </body>
+                                                                      </body>
+                                                                    </body>
+                                                                  </body>
+                                                                </body>
+                                                              </body>
+                                                            </body>
+                                                          </body>
+                                                        </body>
+                                                      </body>
+                                                    </body>
+                                                  </body>
+                                                </body>
+                                              </body>
+                                            </body>
+                                          </body>
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="front_object_table">
+      <inertial pos="0 0 0" mass="1" diaginertia="0 0 0" />
+      <geom name="front_object_table" size="1 0.7 0.4" pos="0.5 0 0.4" type="box" />
+      <body name="camera" pos="0.8 0 1.2">
+        <camera name="agentview" pos="0 0 0" quat="0.627975 0.325035 0.325035 0.627975" fovy="60" />
+      </body>
+      <body name="camera2" pos="0.5 0 1.8">
+        <camera name="topview" pos="0 0 0" quat="0.707107 0 0 -0.707107" fovy="90" />
+      </body>
+      <body name="camera3" pos="0.3 -0.7 1.3">
+        <camera name="sideview" pos="0 0 0" quat="0.707107 0.707107 0 0" fovy="90" />
+      </body>
+    </body>
+    <body name="passive_native_rod_twist_1">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_1" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_2">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_2" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_3">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_3" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_4">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_4" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_5">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_5" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_6">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_6" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_7">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_7" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_8">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_8" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_9">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_9" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_10">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_10" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_11">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_11" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_12">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_12" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_13">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_13" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_14">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_14" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_15">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_15" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_16">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_16" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_17">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_17" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_18">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_18" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_19">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_19" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_20">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_20" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_21">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_21" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_22">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_22" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_23">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_23" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_24">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_24" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_25">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_25" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_26">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_26" type="hinge" axis="0 0 1" />
+    </body>
+    <body name="passive_native_rod_twist_27">
+      <inertial pos="0 0 0" mass="1e-9" diaginertia="1.53125e-10 1.53125e-10 1.53125e-10" />
+      <joint name="passive_native_rod_twist_27" type="hinge" axis="0 0 1" />
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="cable_stiffB_first" body2="cable_stiffB_1" />
+    <exclude body1="cable_stiffB_1" body2="cable_stiffB_2" />
+    <exclude body1="cable_stiffB_2" body2="cable_stiffB_3" />
+    <exclude body1="cable_stiffB_3" body2="cable_stiffB_4" />
+    <exclude body1="cable_stiffB_4" body2="cable_stiffB_5" />
+    <exclude body1="cable_stiffB_5" body2="cable_stiffB_6" />
+    <exclude body1="cable_stiffB_6" body2="cable_stiffB_7" />
+    <exclude body1="cable_stiffB_7" body2="cable_stiffB_8" />
+    <exclude body1="cable_stiffB_8" body2="cable_stiffB_9" />
+    <exclude body1="cable_stiffB_9" body2="cable_stiffB_10" />
+    <exclude body1="cable_stiffB_10" body2="cable_stiffB_11" />
+    <exclude body1="cable_stiffB_11" body2="cable_stiffB_12" />
+    <exclude body1="cable_stiffB_12" body2="cable_stiffB_13" />
+    <exclude body1="cable_stiffB_13" body2="cable_stiffB_14" />
+    <exclude body1="cable_stiffB_14" body2="cable_stiffB_15" />
+    <exclude body1="cable_stiffB_15" body2="cable_stiffB_16" />
+    <exclude body1="cable_stiffB_16" body2="cable_stiffB_17" />
+    <exclude body1="cable_stiffB_17" body2="cable_stiffB_18" />
+    <exclude body1="cable_stiffB_18" body2="cable_stiffB_19" />
+    <exclude body1="cable_stiffB_19" body2="cable_stiffB_20" />
+    <exclude body1="cable_stiffB_20" body2="cable_stiffB_21" />
+    <exclude body1="cable_stiffB_21" body2="cable_stiffB_22" />
+    <exclude body1="cable_stiffB_22" body2="cable_stiffB_23" />
+    <exclude body1="cable_stiffB_23" body2="cable_stiffB_24" />
+    <exclude body1="cable_stiffB_24" body2="cable_stiffB_25" />
+    <exclude body1="cable_stiffB_25" body2="cable_stiffB_26" />
+    <exclude body1="cable_stiffB_26" body2="cable_stiffB_27" />
+    <exclude body1="cable_stiffB_27" body2="cable_stiffB_28" />
+  </contact>
+  <equality>
+    <weld name="native_guide_cable_stiffJ_1" body1="cable_stiffB_1" body2="cable_stiffB_first" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_2" body1="cable_stiffB_2" body2="cable_stiffB_1" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_3" body1="cable_stiffB_3" body2="cable_stiffB_2" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_4" body1="cable_stiffB_4" body2="cable_stiffB_3" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_5" body1="cable_stiffB_5" body2="cable_stiffB_4" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_6" body1="cable_stiffB_6" body2="cable_stiffB_5" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_7" body1="cable_stiffB_7" body2="cable_stiffB_6" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_8" body1="cable_stiffB_8" body2="cable_stiffB_7" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_9" body1="cable_stiffB_9" body2="cable_stiffB_8" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_10" body1="cable_stiffB_10" body2="cable_stiffB_9" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_11" body1="cable_stiffB_11" body2="cable_stiffB_10" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_12" body1="cable_stiffB_12" body2="cable_stiffB_11" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_13" body1="cable_stiffB_13" body2="cable_stiffB_12" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_14" body1="cable_stiffB_14" body2="cable_stiffB_13" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_15" body1="cable_stiffB_15" body2="cable_stiffB_14" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_16" body1="cable_stiffB_16" body2="cable_stiffB_15" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_17" body1="cable_stiffB_17" body2="cable_stiffB_16" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_18" body1="cable_stiffB_18" body2="cable_stiffB_17" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_19" body1="cable_stiffB_19" body2="cable_stiffB_18" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_20" body1="cable_stiffB_20" body2="cable_stiffB_19" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_21" body1="cable_stiffB_21" body2="cable_stiffB_20" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_22" body1="cable_stiffB_22" body2="cable_stiffB_21" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_23" body1="cable_stiffB_23" body2="cable_stiffB_22" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_24" body1="cable_stiffB_24" body2="cable_stiffB_23" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_25" body1="cable_stiffB_25" body2="cable_stiffB_24" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_26" body1="cable_stiffB_26" body2="cable_stiffB_25" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_27" body1="cable_stiffB_27" body2="cable_stiffB_26" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_28" body1="cable_stiffB_28" body2="cable_stiffB_27" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_transition_0" body1="cable_stiffB_transition_0" body2="cable_stiffB_28" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_transition_1" body1="cable_stiffB_transition_1" body2="cable_stiffB_transition_0" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_transition_2" body1="cable_stiffB_transition_2" body2="cable_stiffB_transition_1" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_transition_3" body1="cable_stiffB_transition_3" body2="cable_stiffB_transition_2" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_transition_4" body1="cable_stiffB_transition_4" body2="cable_stiffB_transition_3" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+    <weld name="native_guide_cable_stiffJ_last" body1="cable_stiffB_last" body2="cable_stiffB_transition_4" active="false" solref=".001 1" solimp=".9999 .9999 .0001" />
+  </equality>
+  <tendon>
+    <spatial name="tendon1" width="8.625e-05" rgba="1 0 0.9 1">
+      <site site="wire_1_base" />
+      <site site="wire_1_section_1_joint_0" />
+      <site site="wire_1_section_1_joint_1" />
+      <site site="wire_1_section_1_joint_2" />
+      <site site="wire_1_section_1_joint_3" />
+      <site site="wire_1_section_1_joint_4" />
+      <site site="wire_1_section_1_joint_5" />
+      <site site="wire_1_section_1_joint_6" />
+      <site site="wire_1_section_1_joint_7" />
+      <site site="wire_1_section_1_joint_8" />
+      <site site="wire_1_section_1_joint_9" />
+      <site site="wire_1_section_1_joint_10" />
+      <site site="wire_1_section_1_joint_11" />
+      <site site="wire_1_interface_inlet" />
+      <site site="wire_1_interface" />
+    </spatial>
+    <spatial name="tendon2" width="8.625e-05" rgba="1 0 0.9 1">
+      <site site="wire_2_base" />
+      <site site="wire_2_section_1_joint_0" />
+      <site site="wire_2_section_1_joint_1" />
+      <site site="wire_2_section_1_joint_2" />
+      <site site="wire_2_section_1_joint_3" />
+      <site site="wire_2_section_1_joint_4" />
+      <site site="wire_2_section_1_joint_5" />
+      <site site="wire_2_section_1_joint_6" />
+      <site site="wire_2_section_1_joint_7" />
+      <site site="wire_2_section_1_joint_8" />
+      <site site="wire_2_section_1_joint_9" />
+      <site site="wire_2_section_1_joint_10" />
+      <site site="wire_2_section_1_joint_11" />
+      <site site="wire_2_interface_inlet" />
+      <site site="wire_2_interface" />
+    </spatial>
+    <spatial name="tendon3" width="8.625e-05" rgba="1 0 0.9 1">
+      <site site="wire_3_base" />
+      <site site="wire_3_section_1_joint_0" />
+      <site site="wire_3_section_1_joint_1" />
+      <site site="wire_3_section_1_joint_2" />
+      <site site="wire_3_section_1_joint_3" />
+      <site site="wire_3_section_1_joint_4" />
+      <site site="wire_3_section_1_joint_5" />
+      <site site="wire_3_section_1_joint_6" />
+      <site site="wire_3_section_1_joint_7" />
+      <site site="wire_3_section_1_joint_8" />
+      <site site="wire_3_section_1_joint_9" />
+      <site site="wire_3_section_1_joint_10" />
+      <site site="wire_3_section_1_joint_11" />
+      <site site="wire_3_interface_inlet" />
+      <site site="wire_3_interface" />
+    </spatial>
+    <spatial name="tendon4" width="8.625e-05" rgba="0.95 0.35 0.05 1">
+      <site site="wire_4_base" />
+      <site site="wire_4_section_1_joint_0" />
+      <site site="wire_4_section_1_joint_1" />
+      <site site="wire_4_section_1_joint_2" />
+      <site site="wire_4_section_1_joint_3" />
+      <site site="wire_4_section_1_joint_4" />
+      <site site="wire_4_section_1_joint_5" />
+      <site site="wire_4_section_1_joint_6" />
+      <site site="wire_4_section_1_joint_7" />
+      <site site="wire_4_section_1_joint_8" />
+      <site site="wire_4_section_1_joint_9" />
+      <site site="wire_4_section_1_joint_10" />
+      <site site="wire_4_section_1_joint_11" />
+      <site site="wire_4_interface_inlet" />
+      <site site="wire_4_interface" />
+      <site site="wire_4_section_2_joint_0" />
+      <site site="wire_4_section_2_joint_1" />
+      <site site="wire_4_section_2_joint_2" />
+      <site site="wire_4_section_2_joint_3" />
+      <site site="wire_4_section_2_joint_4" />
+      <site site="wire_4_section_2_joint_5" />
+      <site site="wire_4_section_2_joint_6" />
+      <site site="wire_4_section_2_joint_7" />
+      <site site="wire_4_section_2_joint_8" />
+      <site site="wire_4_section_2_joint_9" />
+      <site site="wire_4_section_2_joint_10" />
+      <site site="wire_4_section_2_joint_11" />
+      <site site="wire_4_tip" />
+    </spatial>
+    <spatial name="tendon5" width="8.625e-05" rgba="0.95 0.35 0.05 1">
+      <site site="wire_5_base" />
+      <site site="wire_5_section_1_joint_0" />
+      <site site="wire_5_section_1_joint_1" />
+      <site site="wire_5_section_1_joint_2" />
+      <site site="wire_5_section_1_joint_3" />
+      <site site="wire_5_section_1_joint_4" />
+      <site site="wire_5_section_1_joint_5" />
+      <site site="wire_5_section_1_joint_6" />
+      <site site="wire_5_section_1_joint_7" />
+      <site site="wire_5_section_1_joint_8" />
+      <site site="wire_5_section_1_joint_9" />
+      <site site="wire_5_section_1_joint_10" />
+      <site site="wire_5_section_1_joint_11" />
+      <site site="wire_5_interface_inlet" />
+      <site site="wire_5_interface" />
+      <site site="wire_5_section_2_joint_0" />
+      <site site="wire_5_section_2_joint_1" />
+      <site site="wire_5_section_2_joint_2" />
+      <site site="wire_5_section_2_joint_3" />
+      <site site="wire_5_section_2_joint_4" />
+      <site site="wire_5_section_2_joint_5" />
+      <site site="wire_5_section_2_joint_6" />
+      <site site="wire_5_section_2_joint_7" />
+      <site site="wire_5_section_2_joint_8" />
+      <site site="wire_5_section_2_joint_9" />
+      <site site="wire_5_section_2_joint_10" />
+      <site site="wire_5_section_2_joint_11" />
+      <site site="wire_5_tip" />
+    </spatial>
+    <spatial name="tendon6" width="8.625e-05" rgba="0.95 0.35 0.05 1">
+      <site site="wire_6_base" />
+      <site site="wire_6_section_1_joint_0" />
+      <site site="wire_6_section_1_joint_1" />
+      <site site="wire_6_section_1_joint_2" />
+      <site site="wire_6_section_1_joint_3" />
+      <site site="wire_6_section_1_joint_4" />
+      <site site="wire_6_section_1_joint_5" />
+      <site site="wire_6_section_1_joint_6" />
+      <site site="wire_6_section_1_joint_7" />
+      <site site="wire_6_section_1_joint_8" />
+      <site site="wire_6_section_1_joint_9" />
+      <site site="wire_6_section_1_joint_10" />
+      <site site="wire_6_section_1_joint_11" />
+      <site site="wire_6_interface_inlet" />
+      <site site="wire_6_interface" />
+      <site site="wire_6_section_2_joint_0" />
+      <site site="wire_6_section_2_joint_1" />
+      <site site="wire_6_section_2_joint_2" />
+      <site site="wire_6_section_2_joint_3" />
+      <site site="wire_6_section_2_joint_4" />
+      <site site="wire_6_section_2_joint_5" />
+      <site site="wire_6_section_2_joint_6" />
+      <site site="wire_6_section_2_joint_7" />
+      <site site="wire_6_section_2_joint_8" />
+      <site site="wire_6_section_2_joint_9" />
+      <site site="wire_6_section_2_joint_10" />
+      <site site="wire_6_section_2_joint_11" />
+      <site site="wire_6_tip" />
+    </spatial>
+    <fixed name="sleeve_continuity_1_y_00" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_0_y" coef="1" />
+      <joint joint="section_1_joint_1_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_01" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_1_y" coef="1" />
+      <joint joint="section_1_joint_2_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_02" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_2_y" coef="1" />
+      <joint joint="section_1_joint_3_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_03" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_3_y" coef="1" />
+      <joint joint="section_1_joint_4_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_04" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_4_y" coef="1" />
+      <joint joint="section_1_joint_5_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_05" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_5_y" coef="1" />
+      <joint joint="section_1_joint_6_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_06" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_6_y" coef="1" />
+      <joint joint="section_1_joint_7_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_07" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_7_y" coef="1" />
+      <joint joint="section_1_joint_8_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_08" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_8_y" coef="1" />
+      <joint joint="section_1_joint_9_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_09" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_9_y" coef="1" />
+      <joint joint="section_1_joint_10_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_y_10" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_10_y" coef="1" />
+      <joint joint="section_1_joint_11_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_00" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_0_z" coef="1" />
+      <joint joint="section_1_joint_1_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_01" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_1_z" coef="1" />
+      <joint joint="section_1_joint_2_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_02" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_2_z" coef="1" />
+      <joint joint="section_1_joint_3_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_03" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_3_z" coef="1" />
+      <joint joint="section_1_joint_4_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_04" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_4_z" coef="1" />
+      <joint joint="section_1_joint_5_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_05" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_5_z" coef="1" />
+      <joint joint="section_1_joint_6_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_06" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_6_z" coef="1" />
+      <joint joint="section_1_joint_7_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_07" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_7_z" coef="1" />
+      <joint joint="section_1_joint_8_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_08" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_8_z" coef="1" />
+      <joint joint="section_1_joint_9_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_09" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_9_z" coef="1" />
+      <joint joint="section_1_joint_10_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_1_z_10" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_1_joint_10_z" coef="1" />
+      <joint joint="section_1_joint_11_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_00" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_0_y" coef="1" />
+      <joint joint="section_2_joint_1_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_01" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_1_y" coef="1" />
+      <joint joint="section_2_joint_2_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_02" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_2_y" coef="1" />
+      <joint joint="section_2_joint_3_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_03" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_3_y" coef="1" />
+      <joint joint="section_2_joint_4_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_04" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_4_y" coef="1" />
+      <joint joint="section_2_joint_5_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_05" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_5_y" coef="1" />
+      <joint joint="section_2_joint_6_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_06" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_6_y" coef="1" />
+      <joint joint="section_2_joint_7_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_07" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_7_y" coef="1" />
+      <joint joint="section_2_joint_8_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_08" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_8_y" coef="1" />
+      <joint joint="section_2_joint_9_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_09" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_9_y" coef="1" />
+      <joint joint="section_2_joint_10_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_y_10" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_10_y" coef="1" />
+      <joint joint="section_2_joint_11_y" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_00" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_0_z" coef="1" />
+      <joint joint="section_2_joint_1_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_01" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_1_z" coef="1" />
+      <joint joint="section_2_joint_2_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_02" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_2_z" coef="1" />
+      <joint joint="section_2_joint_3_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_03" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_3_z" coef="1" />
+      <joint joint="section_2_joint_4_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_04" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_4_z" coef="1" />
+      <joint joint="section_2_joint_5_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_05" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_5_z" coef="1" />
+      <joint joint="section_2_joint_6_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_06" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_6_z" coef="1" />
+      <joint joint="section_2_joint_7_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_07" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_7_z" coef="1" />
+      <joint joint="section_2_joint_8_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_08" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_8_z" coef="1" />
+      <joint joint="section_2_joint_9_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_09" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_9_z" coef="1" />
+      <joint joint="section_2_joint_10_z" coef="-1" />
+    </fixed>
+    <fixed name="sleeve_continuity_2_z_10" stiffness="0.2341944" damping="0" springlength="0" limited="false" group="5">
+      <joint joint="section_2_joint_10_z" coef="1" />
+      <joint joint="section_2_joint_11_z" coef="-1" />
+    </fixed>
+  </tendon>
+  <actuator>
+    <general name="act_slid_M" joint="slid_M" ctrlrange="0 0.577" forcelimited="true" forcerange="-250 500" biastype="affine" gainprm="333333.3333333333" biasprm="0 -333333.3333333333 -360" />
+    <general name="act_t1" tendon="tendon1" ctrlrange="0.0226895 0.0313005" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+    <general name="act_t2" tendon="tendon2" ctrlrange="0.0226895 0.0313005" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+    <general name="act_t3" tendon="tendon3" ctrlrange="0.0226895 0.0313005" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+    <general name="act_t4" tendon="tendon4" ctrlrange="0.045389 0.062601" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+    <general name="act_t5" tendon="tendon5" ctrlrange="0.045389 0.062601" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+    <general name="act_t6" tendon="tendon6" ctrlrange="0.045389 0.062601" forcelimited="true" forcerange="-15 0" biastype="affine" gainprm="30000" biasprm="0 -30000 -0.5" />
+  </actuator>
+  <sensor>
+    <framepos objtype="site" objname="tip_center" name="tip_position" />
+    <framequat objtype="site" objname="tip_center" name="tip_orientation" />
+    <actuatorfrc actuator="act_t1" name="wire_1_force" />
+    <actuatorfrc actuator="act_t2" name="wire_2_force" />
+    <actuatorfrc actuator="act_t3" name="wire_3_force" />
+    <actuatorfrc actuator="act_t4" name="wire_4_force" />
+    <actuatorfrc actuator="act_t5" name="wire_5_force" />
+    <actuatorfrc actuator="act_t6" name="wire_6_force" />
+  </sensor>
+  <keyframe>
+    <key name="home" ctrl="0 0.02699 0.02699 0.02699 0.05399 0.05399 0.05399" />
+  </keyframe>
+  <deformable>
+    <flex name="passive_native_rod" dim="1" radius="0.00175" group="5" rgba="0 0 0 0" body="cable_stiffB_first cable_stiffB_first cable_stiffB_2 cable_stiffB_3 cable_stiffB_4 cable_stiffB_5 cable_stiffB_6 cable_stiffB_7 cable_stiffB_8 cable_stiffB_9 cable_stiffB_10 cable_stiffB_11 cable_stiffB_12 cable_stiffB_13 cable_stiffB_14 cable_stiffB_15 cable_stiffB_16 cable_stiffB_17 cable_stiffB_18 cable_stiffB_19 cable_stiffB_20 cable_stiffB_21 cable_stiffB_22 cable_stiffB_23 cable_stiffB_24 cable_stiffB_25 cable_stiffB_26 cable_stiffB_27 cable_stiffB_28 cable_stiffB_28" vertex="0 0 0 0.0216667 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.0216666 0 0" element="0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 10 10 11 11 12 12 13 13 14 14 15 15 16 16 17 17 18 18 19 19 20 20 21 21 22 22 23 23 24 24 25 25 26 26 27 27 28 28 29">
+      <contact contype="0" conaffinity="0" selfcollide="none" />
+      <elasticity young="0.57" shear="0.43" damping="0" />
+    </flex>
+  </deformable>
+</mujoco>
