@@ -10,8 +10,11 @@ export class WallSlide {
     this.delta = new mj.DoubleBuffer(model.nv);
     this.weights = new Float64Array(model.nv);
     this.followers = followers;
-    const firstHinge = mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT.value, "section_1_joint_0_y");
-    this.weights.fill(1, model.jnt_dofadr[firstHinge]);
+    // v1 also has rod torsion coordinates after the steering hinges.
+    for (let id = 0; id < model.njnt; id++) {
+      const name = mj.mj_id2name(model, mj.mjtObj.mjOBJ_JOINT.value, id);
+      if (/^section_[12]_joint_\d+_[yz]$/.test(name)) this.weights[model.jnt_dofadr[id]] = 1;
+    }
   }
 
   resolve(data, previous, dt, insertion) {

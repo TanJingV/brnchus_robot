@@ -77,9 +77,12 @@ export class WallGuard {
     for (let id = 0; id < model.ngeom; id++) {
       if (types[id] !== 5) continue; // mjGEOM_CYLINDER
       const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM.value, id);
-      if (!/^(cable_stiffG\d+|base_disk|section_[12]_element_\d+|inter_section_rigid|distal_tip_rigid)$/.test(name)) continue;
-      const radius = sizes[3 * id], half = sizes[3 * id + 1];
-      const count = Math.ceil(2 * half / (radius > .002 ? .0007 : SLICE));
+      if (!/^(cable_stiffG(?:_transition_)?\d+|base_disk|section_[12]_element_\d+|inter_section_rigid|distal_tip_rigid_collision__core)$/.test(name)) continue;
+      // The v1 optical shell is a mesh. Its coaxial collision core is
+      // shorter than the visible shell, which spans the full 6 mm.
+      const tip = name === "distal_tip_rigid_collision__core";
+      const radius = sizes[3 * id], half = tip ? .003 : sizes[3 * id + 1];
+      const count = Math.ceil(2 * half / (tip || radius > .002 ? .0007 : SLICE));
       // Bound each cylinder slice by a sphere. Additional padding covers the
       // swept volume between successive checks along a linear displacement.
       const envelope = Math.hypot(radius, half / count, STRIDE / 2);

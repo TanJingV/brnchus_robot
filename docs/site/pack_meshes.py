@@ -28,7 +28,7 @@ def scene_files():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="42", help="Match ASSET_VERSION in simulator.js")
+    parser.add_argument("--version", default="45", help="Match ASSET_VERSION in simulator.js")
     parser.add_argument("--check", action="store_true", help="Verify the existing pack without writing")
     args = parser.parse_args()
     files = scene_files()

@@ -36,13 +36,18 @@ importing acquisition-system code.
 
 **Project Page:** [BronchoTwin](https://tanjingv.github.io/brnchus_robot/#simulation)
 
-System-specific instructions are stored in each system's `README.md`. The
-static project website remains under `docs/site/` and can stage a browser model
-from the standalone MuJoCo system:
+### Latest MuJoCo model · v1.0.0
 
-```powershell
+[Download the model ZIP](https://github.com/TanJingV/brnchus_robot/releases/download/mujoco-model-v1.0.0/mujoco_desktop_system_v1-model-1.0.0.zip) · [Model files and verification](mujoco_desktop_system_v1/) · [Open the simulation](https://tanjingv.github.io/brnchus_robot/#simulation)
+
+The simulation model from `mujoco_desktop_system_v1` includes the native flexible rod, six tendons, sleeve coupling, channel tip and airway collision mesh. The ZIP contains the original 0.2 ms MJCF and eight meshes. The web version uses a 2 ms step and a static airway for interactive steering. Select **Optics** to inspect the tip.
+
+The checked-in site can be served directly from `docs/site/`. To rebuild it from the model package, run these commands from the repository root.
+
+```sh
 python docs/site/build_web_sim.py
-python docs/site/build_assets.py
+python docs/site/pack_meshes.py
+python docs/site/pack_meshes.py --check
 python -m http.server 8765 --directory docs/site
 ```
 

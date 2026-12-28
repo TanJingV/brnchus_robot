@@ -119,6 +119,23 @@ h1 span { color: var(--teal); }
 .caption { max-width: 95ch; }
 
 /* Keep the model, steering dials and insertion control in view together. */
+.model-actions, .model-download { display: flex; align-items: center; }
+.model-actions { gap: 20px; }
+.model-download { gap: 7px; color: var(--accent); font-weight: 720; font-size: 15px; white-space: nowrap; }
+.model-download:hover { text-decoration: underline; }
+.model-download svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.model-release { margin-top: 32px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 6%; align-items: start; }
+.model-release p { margin: 9px 0 14px; }
+.model-runtime { border-left: 2px solid #a5cfce; padding-left: 22px; }
+.model-runtime h4 { font-size: 17px; margin: 0; }
+.model-runtime p { font-size: 16px; margin-bottom: 0; }
+.views #view-optics[aria-pressed="true"] { color: var(--teal); background: #254455; }
+@media (max-width: 760px) {
+  .model-release { grid-template-columns: 1fr; gap: 22px; margin-inline: 2vw; }
+  .model-actions { gap: 8px; flex-direction: column-reverse; }
+  .model-download { font-size: 13px; gap: 4px; }
+  .model-download svg { width: 15px; }
+}
 .sim-window { border-radius: 15px; background: var(--panel); color: #e6eef6; overflow: hidden; }
 .window-bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 9px 20px; font-size: 13px; gap: 18px; background: #0e1d2e; border-bottom: 1px solid var(--panel-line); }
 .runtime-state { display: flex; align-items: center; gap: 8px; color: #c1d0dd; }

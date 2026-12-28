@@ -8,7 +8,7 @@ The GitHub Pages workflow publishes `docs/site/`. To preview the checked-in site
 python -m http.server 8765 --bind 127.0.0.1 --directory docs/site
 ```
 
-Use HTTP or HTTPS so the browser can load ES modules, JSON, mesh files and WebAssembly. The existing build scripts are for updating staged assets when the desktop source changes. They are unnecessary for serving the current website.
+Use HTTP or HTTPS so the browser can load ES modules, JSON, mesh files and WebAssembly. The checked-in browser model is ready to serve.
 
 ## Exploring the project
 
@@ -19,13 +19,21 @@ Use HTTP or HTTPS so the browser can load ES modules, JSON, mesh files and WebAs
 - Preview path moves a virtual camera along a smoothed centerline. The robot is held still. Scrub through the path, switch to the tip view or resume steering. The distance to the target is the straight-line tip-to-endpoint distance. Previewing a path does not demonstrate that the robot can traverse it.
 - The browser runs a manually controlled MuJoCo scene. Research figures and recorded experiments are separate. The paper's adaptation and path summaries include simulated data.
 
+## MuJoCo model v1.0.0
+
+[Native model and verification](../../mujoco_desktop_system_v1/) · [Download the ZIP](https://github.com/TanJingV/brnchus_robot/releases/download/mujoco-model-v1.0.0/mujoco_desktop_system_v1-model-1.0.0.zip)
+
+The public v1 model contains the original 0.2 ms desktop MJCF and eight STL meshes. The website builds on the native rod, 34 guide joints, 44 sleeve couplings, channel tip and 42,512-triangle collision mesh. Choose **Optics** for a close view of the 6 mm tip. The exterior airway is hidden in that view only. The simulation and tip camera keep running.
+
+Run `python docs/site/build_web_sim.py` from the repository root to verify the native files and regenerate the browser scene. Run `python docs/site/pack_meshes.py` afterward. The builder leaves the original model unchanged. For interactive use it fixes the two breathing axes, shortens the solver budget, sets a 2 ms step, adjusts the feed servo and steering armature, and omits the unused link mesh and duplicate airway rendering. JavaScript handles the guide and follower approximation. This is a manual simulation with different numerical settings from the desktop application.
+
 ## Manual steering and contact
 
 Click the scene. Press ↑ to advance or ↓ to retract in 1 mm steps. Hold to repeat, or hold Shift for 0.5 mm steps. E and Q remain available for advance and retraction. WASD bends the proximal segment and IJKL bends the distal segment. Shift also makes steering finer. C centers both dials, P pauses or resumes the current mode, and R resets the model. Held keys release on focus loss.
 
 Try advancing to about 80 mm and tapping A or D four times before the first fork. Continue with ↑. If a slider move stops at the wall, steer to try the remaining distance. A new feed key takes over close to the actual insertion. If the tip is already in the other branch, back out before changing direction.
 
-The slider shows the requested feed alongside the measured feed. MuJoCo handles contact against the simplified flex surface. The browser also checks the positions of 59 visible shaft, joint and tip cylinders against the detailed airway mesh at every 2 ms physics step. Each cylinder is covered by overlapping spheres. A spatial grid and cached clearances limit the number of triangle queries.
+The slider shows the requested feed alongside the measured feed. MuJoCo handles contact against the simplified flex surface. The browser also checks 64 envelopes covering the shaft, transition, steering cylinders and the entire 6 mm optical shell against the detailed airway mesh at every 2 ms physics step. Each cylinder is covered by overlapping spheres. A spatial grid and cached clearances limit the number of triangle queries.
 
 For this browser demo the steering hinges use 0.000012 kg·m² of armature for numerical stability. When a step would overlap the visible wall, the demo uses a contact Jacobian to adjust the bend of unconstrained joints. It checks the swept motion of the whole scope again after each adjustment. This correction leaves the insertion axis fixed. If no safe correction is found, the viewer restores a checked pose and limits forward feed. A turn briefly retries the remaining slider target. A blocked withdrawal can restore an earlier pose from the same insertion.
 

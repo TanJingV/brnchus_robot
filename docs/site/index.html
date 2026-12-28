@@ -13,11 +13,11 @@
   <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="vendor/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=43">
+  <link rel="stylesheet" href="styles.css?v=45">
   <script type="importmap">
     {"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
-  <script src="project.js?v=44" defer></script>
+  <script src="project.js?v=45" defer></script>
   <script src="video-showcase.js?v=43" defer></script>
   <script src="figure-lightbox.js?v=30" defer></script>
 </head>
@@ -146,12 +146,17 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="sim-title">Interactive simulation</h2>
-          <button class="outline" id="guide-open">Controls guide</button>
+          <div class="model-actions">
+            <a class="model-download" href="https://github.com/TanJingV/brnchus_robot/releases/download/mujoco-model-v1.0.0/mujoco_desktop_system_v1-model-1.0.0.zip" aria-label="Download the original MuJoCo v1.0.0 model as a ZIP file">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Model v1.0.0
+            </a>
+            <button class="outline" id="guide-open">Controls guide</button>
+          </div>
         </div>
-        <p class="sim-intro">Drag the dials to steer and use the slider to advance. With the scene focused, hold ↑ or ↓ to move. Tap A or D just before the first fork.</p>
+        <p class="sim-intro">Click the scene and hold ↑ or ↓ to move. Tap A or D before the first fork, or steer with the dials. Choose Optics to inspect the tip.</p>
       <div class="sim-window pending" id="sim-window">
         <div class="window-bar">
-          <strong>MuJoCo 4.2 · WebAssembly</strong>
+          <strong>Model v1.0.0 · MuJoCo 4.2</strong>
           <div class="key-strip" aria-label="Steering shortcuts">
             <span><kbd data-key="w">W</kbd><kbd data-key="a">A</kbd><kbd data-key="s">S</kbd><kbd data-key="d">D</kbd> Proximal</span>
             <span><kbd data-key="i">I</kbd><kbd data-key="j">J</kbd><kbd data-key="k">K</kbd><kbd data-key="l">L</kbd> Distal</span>
@@ -170,13 +175,13 @@
 
               <div class="boundary-badge disabled" id="boundary-status"><i></i><span id="boundary-label">AIRWAY MODEL DISABLED</span></div>
               <div class="views" role="group" aria-label="Camera presets">
-                <button id="view-airway">Airway</button><button id="view-tip">Tip</button><button id="view-bench">Bench</button>
+                <button id="view-airway">Airway</button><button id="view-tip">Tip</button><button id="view-optics" aria-pressed="false" title="Inspect the 6 mm channel tip">Optics</button><button id="view-bench">Bench</button>
               </div>
               <div class="view-help">Drag to orbit · Right-drag to pan · Scroll to zoom</div>
               <div class="launch-panel" id="launch-panel">
                 <img src="assets/airway.webp" alt="" width="1280" height="1280" loading="lazy">
                 <button class="action primary" type="button" id="launch"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg> Launch simulator</button>
-                <p>About 20 MB on first launch · WebGL 2 required</p>
+                <p>About 21 MB on first launch · WebGL 2 required</p>
               </div>
               <div class="load-panel" id="load-panel" hidden>
                   <strong id="load-title">Loading physics engine</strong>
@@ -269,15 +274,29 @@
         </div>
       </div>
 
-        <p class="caption">Path preview moves a virtual camera along a centerline while the robot stays still. The model uses manual steering. See the recordings and figures for the MDS-Net experiments.</p>
+        <p class="caption">Path preview moves the camera while the robot stays still. The interactive model uses manual steering. See the videos and figures for the MDS-Net experiments.</p>
+        <section class="model-release" aria-labelledby="model-heading">
+          <div>
+            <h3 id="model-heading">MuJoCo model v1.0.0</h3>
+            <p>Six tendons bend two steering sections. A flexible shaft connects them to the feed mechanism. The camera sits 1 mm inside the 6 mm tip.</p>
+            <div class="desktop-links">
+              <a href="https://github.com/TanJingV/brnchus_robot/releases/download/mujoco-model-v1.0.0/mujoco_desktop_system_v1-model-1.0.0.zip">Download XML and meshes (ZIP)</a>
+              <a href="https://github.com/TanJingV/brnchus_robot/tree/main/mujoco_desktop_system_v1">Model files on GitHub <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+            </div>
+          </div>
+          <div class="model-runtime">
+            <h4>Desktop and browser</h4>
+            <p>The original model uses a 0.2 ms time step. The browser uses a 2 ms step, a stationary airway and extra wall checks for interactive steering.</p>
+          </div>
+        </section>
         <article class="desktop-app" id="desktop">
           <figure class="paper-figure">
             <img src="assets/workbench.png" width="1520" height="920" loading="lazy" alt="BronchTwin desktop interface showing the airway model, two endoscopic views and motor traces">
             <figcaption>BronchTwin 2.1 desktop workbench</figcaption>
           </figure>
           <div>
-            <h3>Inside BronchTwin 2.1</h3>
-            <p>The desktop workbench pairs a simulated view with the physical camera feed and motor traces. It also supports CT reconstruction and navigation experiments. The browser demo uses its airway geometry and synthetic mucosa texture.</p>
+            <h3>Desktop workbench</h3>
+            <p>The desktop workbench pairs a simulated view with the physical camera feed and motor traces. It also supports CT reconstruction and navigation experiments. The interactive model above uses a synthetic airway texture from this workbench.</p>
             <div class="desktop-links">
               <a href="https://github.com/TanJingV/bronchtwin">Desktop code <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
               <a href="https://github.com/TanJingV/bronchtwin/blob/main/docs/mucosa_rendering.md">Rendering</a>
@@ -370,7 +389,7 @@
       </div>
       <div class="resource-links">
         <a href="https://github.com/TanJingV/brnchus_robot">Source code on GitHub <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
-        <a href="https://github.com/TanJingV/brnchus_robot/tree/main/docs/site/sim">MuJoCo model and meshes <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a href="https://github.com/TanJingV/brnchus_robot/tree/main/mujoco_desktop_system_v1">MuJoCo model and meshes <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
         <a href="sim/bronchoscope_web.xml" download>Download MJCF <small>XML only</small> <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a>
       </div>
     </section>
@@ -398,7 +417,7 @@
         </dd>
         <dt>Bend either segment</dt><dd>Drag a dial or use WASD and IJKL. Hold Shift for finer adjustments. Press Space or Home to center it.</dd>
         <dt>Advance the scope</dt><dd>Tap ↑ or ↓ for 1 mm, or use the slider and ±1 mm buttons. Actual shows the measured insertion. At a wall, steer with A or D to resume an unfinished slider move. If the tip has no clear path, retract a few millimetres and turn again. Switching the airway off lets you practice freely. Switching it back on restores the last airway pose.</dd>
-        <dt>Change the view</dt><dd>Choose Airway, Tip or Bench to reframe the scene. Drag to orbit, right-drag to pan, and scroll or pinch to zoom. Tap the endoscopic view to enlarge it. With the scene focused, use ← / → and Page Up / Page Down to orbit, + and − to zoom. Press Home to return to the tip.</dd>
+        <dt>Change the view</dt><dd>Choose Airway, Tip or Bench to reframe the scene. Optics isolates the channel tip for a close look while airway contact stays active if enabled. Drag to orbit, right-drag to pan, and scroll or pinch to zoom. Tap the endoscopic view to enlarge it. With the scene focused, use ← / → and Page Up / Page Down to orbit, + and − to zoom. Press Home to return to the tip.</dd>
         <dt>Inspect the response</dt><dd>Follow the tip as it moves, or lock the passive section to isolate bending. Pause holds the current simulation. Reset restores the starting pose.</dd>
       </dl>
     </div>

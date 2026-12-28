@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { bindKeys } from "./keyboard.js?v=44";
-import { WallGuard } from "./wall-guard.js?v=44";
-import { WallSlide } from "./wall-slide.js?v=44";
+import { WallGuard } from "./wall-guard.js?v=45";
+import { WallSlide } from "./wall-slide.js?v=45";
 import { Airway } from "./airway.js?v=42";
 import { loadMeshes } from "./mesh-pack.js?v=42";
 import loadMujoco from "./vendor/mujoco/mujoco.js";
 
 const $ = (selector) => document.querySelector(selector);
-const ASSET_VERSION = "42";
+const ASSET_VERSION = "45";
 const MODEL_URL = `sim/bronchoscope_web.xml?v=${ASSET_VERSION}`;
 const SURFACE = "part/bronchus.stl";
 
@@ -18,7 +18,7 @@ const MODEL_ASSETS = [
   "slid_M.STL",
   "qudong1.STL",
   "qudong2.STL",
-  "part/bronchus_collision_solid_nonconvex.stl",
+  "part/lung_wall_protected40k_v3_iter01.stl",
 ];
 const MAX_BEND_RAD = THREE.MathUtils.degToRad(160);
 const TENDON_RADIUS = 0.00154;
@@ -38,15 +38,8 @@ const MOTOR_HISTORY_SECONDS = 4;
 const MOTOR_SAMPLE_INTERVAL_MS = 40;
 const MOTOR_COLORS = ["#e85bbd", "#ff8a55", "#f2c14e", "#5ed39a", "#4ecdc4", "#5c91ff", "#b07cff"];
 const PASSIVE_GUIDE_FRONT_M = 0.5690000348619164;
-const PASSIVE_GUIDE_OFFSETS_M = [
-  -0.0795333, -0.0578666, -0.0361999, -0.0145332, 0.0071335,
-  0.0288002, 0.0504669, 0.0721336, 0.0938003, 0.1154670,
-  0.1371337, 0.1588004, 0.1804671, 0.2021338, 0.2238004,
-  0.2454671, 0.2671338, 0.2888004, 0.3104671, 0.3321338,
-  0.3538005, 0.3754671, 0.3971338, 0.4188004, 0.4404671,
-  0.4621337, 0.4838003, 0.5054670, 0.5271336,
-];
-const PASSIVE_FOLLOW_WEIGHTS = [0.10, 0.13, 0.16, 0.18, 0.20, 0.23];
+const PASSIVE_FOLLOW_WEIGHTS = [.010, .025, .045, .075, .105, .140, .175, .200];
+const TIP_CURVATURE_RAMP = [0, .104, .352, .648, .896, 1];
 const PASSIVE_FOLLOW_RATIO = 0.55;
 const PASSIVE_FOLLOW_STIFFNESS = 18.0;
 const PASSIVE_FOLLOW_DAMPING = 0.35;
@@ -85,6 +78,7 @@ let progress = 0;
 let mainDirty = true;
 let tipDirty = true;
 let routeLength;
+let optics = false;
 let cameraPreset = "airway";
 let scene;
 let camera;
@@ -372,7 +366,14 @@ function createAirway(bytes, texture, routes) {
   selectPath();
 }
 
+function setOptics(enabled) {
+  optics = enabled;
+  orbit.minDistance = enabled ? .006 : .035;
+  $("#view-optics").setAttribute("aria-pressed", String(enabled));
+}
+
 function showOverview(bench = false) {
+  setOptics(false);
   cameraPreset = bench ? "bench" : "airway";
   setFollow(false);
   const center = airway.bounds.getCenter(new THREE.Vector3());
@@ -714,36 +715,33 @@ function resetSimulation() {
 }
 
 function initializePassiveGuide() {
+  // Measure guide exits at home, including v1's five short transition joints.
   const names = [
-    ...Array.from({ length: 28 }, (_, index) => `cable_stiffJ_${index + 1}`),
+    ...Array.from({ length: 28 }, (_, index) => 'cable_stiffJ_' + (index + 1)),
+    ...Array.from({ length: 5 }, (_, index) => 'cable_stiffJ_transition_' + index),
     "cable_stiffJ_last",
   ];
-  passiveGuideJoints = names.map((name, index) => {
-    const jointId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT.value, name);
-    if (jointId < 0) throw new Error(`Passive joint missing from model: ${name}`);
+  const base = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "slid_base");
+  if (base < 0) throw new Error("Missing slider base");
+  passiveGuideJoints = names.map(name => {
+    const id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT.value, name);
+    if (id < 0) throw new Error("Missing guide joint " + name);
     return {
-      qpos: model.jnt_qposadr[jointId],
-      dof: model.jnt_dofadr[jointId],
-      guideExit: PASSIVE_GUIDE_FRONT_M - PASSIVE_GUIDE_OFFSETS_M[index],
+      qpos: model.jnt_qposadr[id],
+      dof: model.jnt_dofadr[id],
+      guideExit: PASSIVE_GUIDE_FRONT_M - (data.xanchor[id * 3] - data.xpos[base * 3]),
+      maximumAngle: model.jnt_range[id * 2 + 1],
     };
   });
 }
 
 function initializePassiveFollower() {
-  const names = [
-    ...Array.from({ length: 5 }, (_, index) => `cable_stiffJ_${index + 24}`),
-    "cable_stiffJ_last",
-  ];
-  passiveFollowerJoints = names.map((name, index) => {
-    const jointId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT.value, name);
-    if (jointId < 0) throw new Error(`Passive follower joint missing from model: ${name}`);
-    const guide = passiveGuideJoints.find(joint => joint.dof === model.jnt_dofadr[jointId]);
-    return {
-      ...guide,
-      maximumAngle: model.jnt_range[jointId * 2 + 1],
-      weight: PASSIVE_FOLLOW_WEIGHTS[index],
-    };
-  });
+  // Eight long links taper into the six short links near the steering section.
+  passiveFollowerJoints = passiveGuideJoints.slice(20).map((joint, index) => ({
+    ...joint,
+    weight: (PASSIVE_FOLLOW_WEIGHTS[index] ?? 0) * PASSIVE_FOLLOW_RATIO,
+    blend: TIP_CURVATURE_RAMP[index - PASSIVE_FOLLOW_WEIGHTS.length],
+  }));
   activeBaseBodyId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "active_tdcr_base");
   proximalEndBodyId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "seg2_body");
   if (activeBaseBodyId < 0 || proximalEndBodyId < 0) {
@@ -763,14 +761,22 @@ function applyPassiveFollower() {
   );
   filteredActiveRotation.lerp(activeRotation, alpha);
 
-  passiveFollowerJoints.forEach(({ qpos, dof, maximumAngle, weight }) => {
-    const desired = filteredActiveRotation.clone().multiplyScalar(PASSIVE_FOLLOW_RATIO * weight);
+  const upstream = quaternionRotationVector(passiveFollowerJoints[PASSIVE_FOLLOW_WEIGHTS.length - 1].qpos);
+  upstream.x = 0;
+  passiveFollowerJoints.forEach(({ qpos, dof, maximumAngle, weight, blend }) => {
+    const shortLink = blend !== undefined;
+    const desired = shortLink
+      ? upstream.clone().multiplyScalar(1 / 6).lerp(
+          filteredActiveRotation.clone().multiplyScalar(.0036111 / .021), blend)
+      : filteredActiveRotation.clone().multiplyScalar(weight);
     if (maximumAngle > 0 && desired.length() > maximumAngle) desired.setLength(maximumAngle);
     const current = quaternionRotationVector(qpos);
-    const torque = desired.sub(current).multiplyScalar(PASSIVE_FOLLOW_STIFFNESS);
-    torque.x -= PASSIVE_FOLLOW_DAMPING * qvel[dof];
-    torque.y -= PASSIVE_FOLLOW_DAMPING * qvel[dof + 1];
-    torque.z -= PASSIVE_FOLLOW_DAMPING * qvel[dof + 2];
+    const torque = current.multiplyScalar(shortLink ? -8 : -PASSIVE_FOLLOW_STIFFNESS)
+      .addScaledVector(desired, shortLink ? 11 : PASSIVE_FOLLOW_STIFFNESS);
+    const damping = shortLink ? .1 : PASSIVE_FOLLOW_DAMPING;
+    torque.x -= damping * qvel[dof];
+    torque.y -= damping * qvel[dof + 1];
+    torque.z -= damping * qvel[dof + 2];
     if (torque.length() > PASSIVE_FOLLOW_MAX_TORQUE) torque.setLength(PASSIVE_FOLLOW_MAX_TORQUE);
     qfrc_applied[dof] += torque.x;
     qfrc_applied[dof + 1] += torque.y;
@@ -926,7 +932,8 @@ function setupControls() {
   });
   $("#view-airway").addEventListener("click", () => showOverview());
   $("#view-bench").addEventListener("click", () => showOverview(true));
-  $("#view-tip").addEventListener("click", focusMainCameraOnTip);
+  $("#view-tip").addEventListener("click", () => focusMainCameraOnTip());
+  $("#view-optics").addEventListener("click", () => focusMainCameraOnTip(!optics));
   $("#preview-play").addEventListener("click", () => startPreview(!playing));
   $("#preview-end").addEventListener("click", () => {
     stopPreview();
@@ -1019,12 +1026,17 @@ function updateTipCamera() {
   tipCamera.position.copy(position).addScaledVector(forward, -.001);
   tipCamera.up.copy(up);
   tipCamera.lookAt(position.clone().addScaledVector(forward, 0.1));
-  if (state.followTip) {
+  if (optics) {
+    const shift = position.addScaledVector(forward, -.003).sub(orbit.target);
+    orbit.target.add(shift);
+    camera.position.add(shift);
+  } else if (state.followTip) {
     orbit.target.lerp(position, 0.12);
   }
 }
 
-function focusMainCameraOnTip() {
+function focusMainCameraOnTip(detail = false) {
+  setOptics(detail);
   cameraPreset = null;
   stopPreview();
   invalidate();
@@ -1040,15 +1052,20 @@ function focusMainCameraOnTip() {
     data.site_xmat[rotationOffset + 5],
     data.site_xmat[rotationOffset + 8],
   ).normalize();
+  if (detail) {
+    // View the bore along the local axis of the actual MJCF shell.
+    axis.set(data.site_xmat[rotationOffset], data.site_xmat[rotationOffset + 3],
+      data.site_xmat[rotationOffset + 6]).normalize();
+  }
   const side = new THREE.Vector3().crossVectors(axis, up);
   if (side.lengthSq() < 1e-8) side.set(0, 1, 0);
   side.normalize();
 
-  const target = interfacePosition.clone().lerp(tip, 0.55);
+  const target = detail ? tip.clone().addScaledVector(axis, -.003) : interfacePosition.clone().lerp(tip, .55);
   camera.position.copy(target)
-    .addScaledVector(side, 0.075)
-    .addScaledVector(up, 0.03)
-    .addScaledVector(axis, -0.012);
+    .addScaledVector(side, detail ? .009 : .075)
+    .addScaledVector(up, detail ? .003 : .03)
+    .addScaledVector(axis, detail ? .011 : -.012);
   camera.up.copy(up);
   orbit.target.copy(target);
   camera.lookAt(target);
@@ -1418,7 +1435,11 @@ function animate(timestamp) {
     mainRenderDeadline = now + MAIN_RENDER_INTERVAL_MS;
     orbit.update();
     resizeRenderer(renderer, camera);
+    // Isolate the shell in this view only. Contact and the live tip
+    // camera keep using the airway while inspecting the channel.
+    if (optics) airway.group.visible = false;
     renderer.render(scene, camera);
+    if (optics) airway.group.visible = state.lungVisible;
   }
   if (renderTip) {
     tipDirty = false;
@@ -1470,15 +1491,6 @@ async function initialize() {
     const { surface, texture, routes } = await loadModel();
 
     data = new mujoco.MjData(model);
-    // Stabilize the extremely light steering hinges at the browser's 2 ms
-    // step. Leave the passive joints and the insertion drive unchanged.
-    const armature = model.dof_armature;
-    const addresses = model.jnt_dofadr;
-    for (let i = 0; i < model.njnt; i++) {
-      const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT.value, i);
-      if (/^section_[12]_joint_\d+_[yz]$/.test(name)) armature[addresses[i]] = .000012;
-    }
-    mujoco.mj_setConst(model, data);
     stepQposSnapshot = new Float64Array(model.nq);
     trail = Array.from({ length: 24 }, () => new Float64Array(model.nq));
     mujoco.mj_resetDataKeyframe(model, data, 0);

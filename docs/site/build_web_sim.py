@@ -1,118 +1,65 @@
-"""Stage the complete desktop MuJoCo scene for browser execution."""
+"""Stage the v1 model for the interactive browser demo, leaving the release untouched."""
 
-from __future__ import annotations
-
+import hashlib
+import json
+from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
-from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_DIR = ROOT / "mujoco_desktop_system" / "meshes"
-SOURCE_MODEL = SOURCE_DIR / "cable_robot_bronch_final_seg2.xml"
-OUTPUT_DIR = Path(__file__).resolve().parent / "sim"
-OUTPUT_MODEL = OUTPUT_DIR / "bronchoscope_web.xml"
+SOURCE = ROOT / "mujoco_desktop_system_v1" / "meshes"
+SIM = Path(__file__).resolve().parent / "sim"
 
 
-def referenced_meshes(model_path: Path) -> list[Path]:
-    root = ET.parse(model_path).getroot()
-    paths = []
-    for element in root.findall("./asset/mesh"):
-        file_name = element.get("file")
-        if file_name:
-            paths.append(Path(file_name))
-    for element in root.iter("flexcomp"):
-        file_name = element.get("file")
-        if file_name:
-            paths.append(Path(file_name))
-    return list(dict.fromkeys(paths))
+def stage():
+    manifest = json.loads((SOURCE / "model_manifest.json").read_text(encoding="utf-8"))
+    model = SOURCE / manifest["model"]
+    assets = {item["path"]: item["sha256"] for item in manifest["assets"]}
+    for name, digest in {**assets, model.name: manifest["model_sha256"]}.items():
+        path = (SOURCE / name).resolve()
+        if not path.is_relative_to(SOURCE) or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Unverified model file: {name}")
 
-
-def build_model() -> Path:
-    tree = ET.parse(SOURCE_MODEL)
+    tree = ET.parse(model)
     root = tree.getroot()
-    root.set("model", "bronchoscope_full_web_simulation")
-
-    # The browser runs MuJoCo and rendering on one UI thread. A 2 ms implicit
-    # step keeps the flexible chain stable while making the live demo run at
-    # real-time speed instead of inheriting the desktop model's 0.2 ms budget.
-    option = root.find("option")
-    if option is None:
-        raise RuntimeError("The source model has no MuJoCo option element")
-    option.set("timestep", "0.002")
-    option.set("iterations", "20")
-    option.set("tolerance", "1e-6")
-
-    # The CDN WebAssembly build does not statically register MuJoCo's optional
-    # elasticity plugin. Keep the complete passive joint chain and its native
-    # stiffness/damping, but remove only the unavailable plugin declarations.
-    extension = root.find("extension")
-    if extension is not None:
-        root.remove(extension)
-    for parent in root.iter():
-        for child in list(parent):
-            if child.tag == "plugin":
-                parent.remove(child)
-
-    # Three.js renders the translucent airway directly from LUNG_URL. Remove
-    # the duplicate visual mesh from the MuJoCo package while retaining the
-    # independent high-resolution collision mesh used by the physics engine.
-    for parent in root.iter():
-        for child in list(parent):
-            if child.tag == "geom" and child.get("name") == "bronchial_visual":
-                parent.remove(child)
+    root.set("model", "bronchoscope_v1_browser")
+    # The interactive view shares one thread with WebGL. Keep the v1 rod,
+    # sleeve tendons, transition joints, collision surface and channel tip.
+    root.find("option").attrib.update(timestep="0.002", iterations="20", tolerance="1e-6")
+    # Three.js renders the original visual airway. The unreferenced link
+    # mesh remains in the native download but takes no browser bandwidth.
     asset = root.find("asset")
-    if asset is not None:
-        for mesh in list(asset.findall("mesh")):
-            if mesh.get("name") in {"visual_mesh", "lian"}:
-                asset.remove(mesh)
+    for name in ("visual_mesh", "lian"):
+        asset.remove(asset.find(f"mesh[@name='{name}']"))
+    pipe = root.find(".//body[@name='pipe']")
+    pipe.remove(pipe.find("geom[@name='bronchial_visual']"))
+    # Keep the phantom stationary to match the static visual mesh and paths.
+    for joint in list(pipe.findall("joint")):
+        if joint.get("name", "").startswith("lung_breath_"):
+            pipe.remove(joint)
 
-    # Use a thick, over-damped shell. The contact time constant is comfortably
-    # above the browser timestep, so impact energy is absorbed without chatter.
-    airway = root.find(".//flexcomp[@name='bronchial_wall_nonconvex']")
-    if airway is None:
-        raise RuntimeError("The bronchial collision flex is missing from the source model")
-    airway.set("radius", "0.0015")
-    airway_contact = airway.find("contact")
-    if airway_contact is None:
-        raise RuntimeError("The bronchial collision flex has no contact configuration")
-    airway_contact.attrib.pop("internal", None)  # Removed in MuJoCo 4.
-    airway_contact.set("priority", "20")
-    airway_contact.set("solref", "0.008 3")
-    airway_contact.set("solimp", "0.92 0.995 0.001")
-    airway_contact.set("margin", "0.00035")
-
-    insertion_actuator = root.find(".//actuator/general[@name='act_slid_M']")
-    if insertion_actuator is None:
-        raise RuntimeError("The insertion actuator is missing from the source model")
-    insertion_actuator.set("gainprm", "25000")
-    insertion_actuator.set("biasprm", "0 -25000 -220")
-    insertion_actuator.set("forcerange", "-500 500")
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    drive = root.find("./actuator/general[@name='act_slid_M']")
+    drive.attrib.update(gainprm="25000", biasprm="0 -25000 -220", forcerange="-500 500")
+    for joint in root.findall(".//worldbody//joint"):
+        if joint.get("name", "").startswith(("section_1_joint_", "section_2_joint_")):
+            joint.set("armature", "0.000012")
+    for node in [*asset.findall("mesh"), *root.iter("flexcomp")]:
+        name = node.get("file")
+        if name:
+            if name not in assets:
+                raise ValueError(f"Unlisted asset: {name}")
+            target = Path(name).name
+            if node.tag == "flexcomp":
+                target = "part/" + target
+            node.set("file", target)
+            (SIM / target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(SOURCE / name, SIM / target)
+    shutil.copyfile(SOURCE / "assets/bronchus.stl", SIM / "part/bronchus.stl")
     ET.indent(tree, space="  ")
-    tree.write(OUTPUT_MODEL, encoding="utf-8", xml_declaration=True)
-
-    for relative_path in referenced_meshes(OUTPUT_MODEL):
-        source = SOURCE_DIR / relative_path
-        if not source.is_file():
-            raise FileNotFoundError(f"Missing MuJoCo asset: {source}")
-        destination = OUTPUT_DIR / relative_path
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
-
-    return OUTPUT_MODEL
-
-
-def main() -> None:
-    model = build_model()
-    assets = referenced_meshes(model)
-    total_bytes = model.stat().st_size + sum(
-        (OUTPUT_DIR / asset).stat().st_size for asset in assets
-    )
-    print(f"Built {model.relative_to(ROOT)}")
-    print(f"Staged {len(assets)} referenced meshes ({total_bytes:,} bytes total)")
+    xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    (SIM / "bronchoscope_web.xml").write_bytes(xml + b"\n")
+    print(f"Web scene staged from verified MuJoCo model {manifest['version']}")
 
 
 if __name__ == "__main__":
-    main()
+    stage()
