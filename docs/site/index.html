@@ -3,138 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="An interactive MuJoCo twin for multimodal dynamics grounding and predictive control of a dual-segment tendon-driven continuum bronchoscope.">
-  <meta property="og:url" content="https://tanjingv.github.io/brnchus_robot/#simulation">
-  <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/#simulation">
+  <meta name="theme-color" content="#071825">
+  <title>BronchoTwin · A digital twin for robotic bronchoscopy</title>
+  <meta name="description" content="Explore a dual-segment robotic bronchoscope. Trace 65 airway paths, watch phantom experiments and steer a MuJoCo model in your browser.">
+  <meta property="og:title" content="BronchoTwin · Robotic bronchoscopy">
+  <meta property="og:description" content="Explore 65 airway paths and operate a tendon-driven continuum robot in a browser-based MuJoCo simulation.">
+  <meta property="og:image" content="https://tanjingv.github.io/brnchus_robot/assets/airway.webp">
+  <meta property="og:url" content="https://tanjingv.github.io/brnchus_robot/">
+  <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <title>BronchoTwin - Multimodal Dynamics Grounding</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="preload" href="vendor/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=30">
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"
-      }
-    }
+    {"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
+  <script src="project.js?v=30" defer></script>
+  <script src="video-showcase.js?v=30" defer></script>
+  <script src="figure-lightbox.js?v=30" defer></script>
 </head>
-<body>
+<body id="top">
+  <a href="#overview" class="skip">Skip to content</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M14 14l6 6M7 10h6m-3-3v6M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6 20 12 7 19.4Z" stroke-linejoin="round" fill="currentColor"/></symbol>
+  </svg>
   <header class="site-nav">
-    <a class="wordmark" href="#top" aria-label="Back to top">BRONCHOTWIN <span>/</span> MUJOCO</a>
-    <nav aria-label="Primary navigation">
-      <a href="#simulation">Simulation</a>
-      <a href="#overview">Overview</a>
-      <a href="#method">Method</a>
-      <a href="#results">Results</a>
-      <a href="#videos">Videos</a>
-      <a href="https://anonymous.4open.science/r/brnchus_robot-AC6D/">GitHub</a>
-    </nav>
+    <div class="wrap nav-inner">
+      <a class="wordmark" href="#top"><img src="favicon.svg" alt="" width="34" height="34">BronchoTwin</a>
+      <nav id="navigation" aria-label="Main">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#videos">Videos</a>
+        <a href="#simulation">Simulation</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+      </nav>
+      <a class="github" href="https://github.com/TanJingV/brnchus_robot">GitHub <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+      <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
   </header>
-
-  <main id="top">
-    <section id="videos" class="showcase-hero" aria-labelledby="showcase-title">
-      <div class="showcase-intro">
-        <p class="kicker">BRONCHOTWIN IN MOTION</p>
-        <h2 id="showcase-title">From Physical Dynamics to an Actionable Digital Twin</h2>
-      </div>
-      <div class="showcase-stage" aria-roledescription="carousel" aria-label="Research video highlights">
-        <div class="showcase-slides">
-          <article class="showcase-slide is-active" data-title="The complete research story" data-label="OVERVIEW / 01:27" data-src="assets/videos/overview.mp4" style="--slot: 0">
-            <video muted loop playsinline preload="none" poster="assets/videos/overview.jpg" data-src="assets/videos/overview.mp4" data-start="75"></video>
-            <button class="showcase-select" type="button" aria-label="Show the complete research story"></button>
-            <div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>OVERVIEW / 01:27</span><h3>The complete research story</h3><p>Modeling, online grounding, comparison, and airway navigation.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="Proximal bending" data-label="ACTUATION / 00:07" data-src="assets/videos/proximal.mp4" style="--slot: 1">
-            <video muted loop playsinline preload="none" poster="assets/videos/proximal.jpg" data-src="assets/videos/proximal.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show proximal bending"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>ACTUATION / 00:07</span><h3>Proximal bending</h3><p>Physical response and grounded MuJoCo state in one synchronized view.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="Distal bending" data-label="ACTUATION / 00:07" data-src="assets/videos/distal.mp4" style="--slot: 2">
-            <video muted loop playsinline preload="none" poster="assets/videos/distal.jpg" data-src="assets/videos/distal.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show distal bending"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>ACTUATION / 00:07</span><h3>Distal bending</h3><p>Independent far-segment motion with live tendon and motor telemetry.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="180-degree coordinated bend" data-label="FULL RANGE / 00:11" data-src="assets/videos/full-bend.mp4" style="--slot: 3">
-            <video muted loop playsinline preload="none" poster="assets/videos/full-bend.jpg" data-src="assets/videos/full-bend.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show 180-degree coordinated bend"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>FULL RANGE / 00:11</span><h3>180-degree coordinated bend</h3><p>The two continuum segments combine to reach a large-curvature configuration.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="Upper-lobe navigation" data-label="AIRWAY TRIAL / 00:10" data-src="assets/videos/left-upper.mp4" style="--slot: 4">
-            <video muted loop playsinline preload="none" poster="assets/videos/left-upper.jpg" data-src="assets/videos/left-upper.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show upper-lobe navigation"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>AIRWAY TRIAL / 00:10</span><h3>Upper-lobe navigation</h3><p>Digital-twin and phantom views stay aligned through a branching path.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="Middle-lobe navigation" data-label="AIRWAY TRIAL / 00:09" data-src="assets/videos/right-middle.mp4" style="--slot: 5">
-            <video muted loop playsinline preload="none" poster="assets/videos/right-middle.jpg" data-src="assets/videos/right-middle.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show middle-lobe navigation"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>AIRWAY TRIAL / 00:09</span><h3>Middle-lobe navigation</h3><p>Simulation, physical motion, endoscopy, and steering telemetry together.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="Bending inside the airway" data-label="PHYSICAL PHANTOM / 00:19" data-src="assets/videos/airway-bend.mp4" style="--slot: 6">
-            <video muted loop playsinline preload="none" poster="assets/videos/airway-bend.jpg" data-src="assets/videos/airway-bend.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show bending inside the airway"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>PHYSICAL PHANTOM / 00:19</span><h3>Bending inside the airway</h3><p>A direct overhead view of continuum motion within the transparent phantom.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
-          <article class="showcase-slide" data-title="What grounding changes" data-label="BEFORE &amp; AFTER / 00:11" data-src="assets/videos/comparison.mp4" style="--slot: -1">
-            <video muted loop playsinline preload="none" poster="assets/videos/comparison.jpg" data-src="assets/videos/comparison.mp4"></video>
-            <button class="showcase-select" type="button" aria-label="Show before-and-after grounding comparison"></button><div class="showcase-shade"></div>
-            <div class="showcase-copy"><span>BEFORE &amp; AFTER / 00:11</span><h3>What grounding changes</h3><p>Nominal and grounded simulations compared through three error measures.</p><button class="showcase-watch" type="button">Watch with sound <i aria-hidden="true">&#8599;</i></button></div>
-          </article>
+  <main>
+    <section id="overview" class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-content">
+        <div class="intro">
+          <h1 id="hero-title">A digital twin <br>for robotic <br><span>bronchoscopy</span></h1>
+          <p>Explore a 3.5 mm tendon-driven robot in a branching airway. See how images, motor feedback and electromagnetic tracking help predict its motion.</p>
+          <div class="actions">
+            <a class="action primary" href="#simulation">Launch simulator <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></a>
+            <button class="action secondary" id="watch-overview"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Watch overview</button>
+          </div>
         </div>
+        <figure class="atlas" aria-label="Explore 65 paths through the airway model">
+          <div class="anatomy">
+            <img src="assets/airway.webp" width="1280" height="1280" alt="Bronchial tree rendered from the MuJoCo airway mesh with a highlighted route from the trachea to a terminal branch." fetchpriority="high">
+            <svg viewBox="0 0 1000 1000" aria-hidden="true">
+              <g class="sight">
+                <circle cx="500" cy="500" r="417"/>
+                <circle cx="500" cy="500" r="450" stroke-dasharray="1 12" stroke-width="8"/>
+                <path d="M500 65v32M500 903v32M65 500h32M903 500h32"/>
+              </g>
+              <g class="trace">
+                <path id="route" d="M708,66 697,97 682,153 670,220 659,253 636,306 625,340 623,355 624,380 591,390 519,429 463,450 438,463 404,490 346,549 312,573 318,593 319,622 307,657 290,660 269,672 247,689 231,707 216,731 202,761 196,795 196,813" pathLength="1"/>
+                <use href="#route"/>
+                <circle id="tip" cx="196" cy="813" r="11"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="path-selector" hidden>
+            <button type="button" class="arrow" id="path-prev" aria-label="Previous airway path"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <div>
+              <label class="choose-path">
+                <select id="path-label" aria-label="Choose airway path"><option>Path 08 of 65</option></select>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </label>
+              <span id="path-length" aria-live="polite">274.5 mm</span>
+            </div>
+            <button type="button" class="arrow" id="path-next" aria-label="Next airway path"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </figcaption>
+        </figure>
       </div>
-      <div class="showcase-controls">
-        <button class="showcase-arrow" id="showcase-prev" type="button" aria-label="Previous video">&#8592;</button>
-        <div class="showcase-dots" role="tablist" aria-label="Choose a research video"></div>
-        <button class="showcase-arrow" id="showcase-next" type="button" aria-label="Next video">&#8594;</button>
-      </div>
-      <p class="showcase-status" aria-live="polite"><span id="showcase-current">01</span> / 08 &nbsp; <b id="showcase-name">The complete research story</b></p>
     </section>
 
-    <section class="paper-hero">
-      <p class="venue">ICRA MANUSCRIPT IN PREPARATION / INTERACTIVE PROJECT PAGE</p>
-      <h1>Multimodal Dynamics Grounding for an Actionable World Model of a Dual-Segment Tendon-Driven Continuum Robot</h1>
-      <p class="subtitle">A physics-grounded MuJoCo twin that preserves measured mechanics while adapting its action-response dynamics from multimodal physical observations.</p>
-      <p class="affiliation">Dual-Segment Robotic Bronchoscope Research Platform</p>
-      <div class="hero-links">
-        <a href="#simulation"><span class="link-icon">01</span> Live simulation</a>
-        <a href="https://anonymous.4open.science/r/brnchus_robot-AC6D/"><span class="link-icon">02</span> Source code</a>
-        <a href="sim/bronchoscope_web.xml" download><span class="link-icon">03</span> Web MJCF</a>
-        <a href="#videos"><span class="link-icon">04</span> Research videos</a>
+    <section id="videos" class="wrap section videos" aria-labelledby="videos-title">
+      <div class="section-head">
+        <h2 id="videos-title">Research videos</h2>
+        <div class="paging"><span id="clip-page" aria-live="polite"></span><button type="button" class="arrow" id="showcase-prev" aria-label="Previous video"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="arrow" id="showcase-next" aria-label="Next video"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button></div>
       </div>
-      <p class="hero-statement">Ground the dynamics. Predict the response. Execute with confidence.</p>
-      <div class="hero-metrics" aria-label="Key project metrics">
-        <div><b>3.5 mm</b><span>robot diameter</span></div>
-        <div><b>12</b><span>bounded dynamics parameters</span></div>
-        <div><b>65</b><span>terminal airway paths</span></div>
-        <div><b>1.15 mm</b><span>median branch-wise RMSE</span></div>
-      </div>
+      <ul class="films" aria-label="Experiment recordings">
+          <li>
+            <button class="clip" data-src="assets/videos/overview.mp4" aria-label="Play Project overview, 01:27">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/overview.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>01:27</time></span>
+              <strong>Project overview</strong><span class="clip-description">Follow the robot from benchtop calibration to navigation in an airway phantom.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/left-upper.mp4" aria-label="Play Upper-lobe navigation, 00:10">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/left-upper.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:10</time></span>
+              <strong>Upper-lobe navigation</strong><span class="clip-description">Watch the scope enter an upper branch in the phantom and the simulation.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/full-bend.mp4" aria-label="Play Coordinated 180° bend, 00:11">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/full-bend.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:11</time></span>
+              <strong>Coordinated 180° bend</strong><span class="clip-description">Both segments bend together to reverse the direction of the tip.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/proximal.mp4" aria-label="Play Proximal bending, 00:07">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/proximal.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:07</time></span>
+              <strong>Proximal bending</strong><span class="clip-description">Compare the measured motion and the model as the first segment bends.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/distal.mp4" aria-label="Play Distal bending, 00:07">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/distal.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:07</time></span>
+              <strong>Distal bending</strong><span class="clip-description">See how a command to the tip affects the rest of the robot.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/right-middle.mp4" aria-label="Play Middle-lobe navigation, 00:09">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/right-middle.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:09</time></span>
+              <strong>Middle-lobe navigation</strong><span class="clip-description">Compare the overhead and endoscopic views during a middle-lobe turn.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/airway-bend.mp4" aria-label="Play Inside the airway phantom, 00:19">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/airway-bend.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:19</time></span>
+              <strong>Inside the airway phantom</strong><span class="clip-description">A close look at the physical robot moving in a transparent airway.</span>
+            </button>
+          </li>
+          <li>
+            <button class="clip" data-src="assets/videos/comparison.mp4" aria-label="Play Before and after grounding, 00:11">
+              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/comparison.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:11</time></span>
+              <strong>Before and after grounding</strong><span class="clip-description">Compare the nominal model and its updated response under the same commands.</span>
+            </button>
+          </li>
+      </ul>
     </section>
 
-    <section id="simulation" class="section simulation-section">
-      <div class="section-title">
-        <p class="kicker">INTERACTIVE DEMO</p>
-        <h2>Operate the physics-grounded MuJoCo twin</h2>
-        <p>Drag either compass to command the two bending segments, then use the insertion slider to advance the robot. When enabled, the non-convex airway wall rejects commands that would deepen penetration while preserving inward motion and retraction.</p>
-      </div>
-
-      <div class="sim-window" id="sim-window">
+    <section id="simulation" class="simulation section" aria-labelledby="sim-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="sim-title">Interactive simulation</h2>
+          <button class="outline" id="guide-open">Controls guide</button>
+        </div>
+        <p class="sim-intro">Drag the two dials to bend each segment. Use insertion depth to advance or retract the scope.</p>
+      <div class="sim-window pending" id="sim-window">
         <div class="window-bar">
-          <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-          <strong>bronchoscope_web.xml</strong>
-          <div class="runtime-state"><span id="runtime-dot"></span><span id="runtime-state">Initializing</span></div>
+          <strong>MuJoCo · WebAssembly</strong>
+          <div class="runtime-state"><span id="runtime-dot"></span><span id="runtime-state" role="status">Ready to launch</span></div>
         </div>
 
         <div class="sim-layout">
           <div class="scene-column">
             <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="Interactive MuJoCo three-dimensional simulation">
               <canvas id="mujoco-canvas"></canvas>
-              <div class="scene-badge"><span>LIVE</span> MuJoCo / WebAssembly</div>
+
               <div class="boundary-badge disabled" id="boundary-status"><i></i><span id="boundary-label">AIRWAY MODEL DISABLED</span></div>
-              <div class="view-help">Left drag: orbit / Right drag: pan / Wheel: zoom</div>
-              <div class="load-panel" id="load-panel">
-                <div class="loader-mark"><span></span><span></span><span></span></div>
-                <strong id="load-title">Loading physics engine</strong>
+              <div class="view-help">Drag to orbit · Right-drag to pan · Scroll to zoom</div>
+              <div class="launch-panel" id="launch-panel">
+                <img src="assets/airway.webp" alt="" width="1280" height="1280" loading="lazy">
+                <button class="action primary" type="button" id="launch"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg> Launch simulator</button>
+                <p>About 48 MB on first launch · WebGL 2 required</p>
+              </div>
+              <div class="load-panel" id="load-panel" hidden>
+                  <strong id="load-title">Loading physics engine</strong>
                 <p id="load-detail">The first launch downloads MuJoCo WebAssembly and the full airway model.</p>
                 <div class="load-track"><i id="load-progress"></i></div>
               </div>
@@ -144,16 +184,23 @@
                 <button class="control-button primary" id="retry-sim">Reload simulation</button>
               </div>
             </div>
-            <div class="telemetry" aria-live="polite">
+            <div class="telemetry">
               <div><span>SIM TIME</span><b id="sim-time">0.00 s</b></div>
               <div><span>TIP X</span><b id="tip-x">--</b></div>
               <div><span>TIP Y</span><b id="tip-y">--</b></div>
               <div><span>TIP Z</span><b id="tip-z">--</b></div>
               <div><span>CONTACTS</span><b id="contacts">0</b></div>
             </div>
+            <section class="motor-card" aria-labelledby="motor-chart-title">
+              <div class="control-heading"><span id="motor-chart-title">MOTOR SIGNALS</span><em>LIVE / 4 S</em></div>
+              <canvas id="motor-chart" aria-label="Real-time normalized command history for motors M1 through M7"></canvas>
+              <div class="motor-legend" aria-hidden="true">
+                <span style="--motor-color:#e85bbd">M1</span><span style="--motor-color:#ff8a55">M2</span><span style="--motor-color:#f2c14e">M3</span><span style="--motor-color:#5ed39a">M4</span><span style="--motor-color:#4ecdc4">M5</span><span style="--motor-color:#5c91ff">M6</span><span style="--motor-color:#b07cff">M7</span>
+              </div>
+            </section>
           </div>
 
-          <aside class="control-rail" aria-label="Simulation controls">
+          <aside class="control-rail" inert aria-label="Simulation controls">
             <div class="tip-card">
               <div class="control-heading"><span>TIP CAMERA</span><em>REAL TIME</em></div>
               <canvas id="tip-canvas" aria-label="Real-time distal tip camera"></canvas>
@@ -165,7 +212,7 @@
                 <div class="compass-pad magenta" id="proximal-pad" role="application" tabindex="0" aria-label="Proximal segment compass. Drag or use the arrow keys.">
                   <i class="axis horizontal"></i><i class="axis vertical"></i>
                   <span class="wire w1">W1</span><span class="wire w2">W2</span><span class="wire w3">W3</span>
-                  <button class="compass-knob" tabindex="-1" aria-hidden="true"></button>
+                  <span class="compass-knob" aria-hidden="true"></span>
                 </div>
                 <div class="compass-readout"><b id="proximal-angle">0.0 deg</b><span id="proximal-direction">CENTER</span></div>
               </section>
@@ -175,7 +222,7 @@
                 <div class="compass-pad orange" id="distal-pad" role="application" tabindex="0" aria-label="Distal segment compass. Drag or use the arrow keys.">
                   <i class="axis horizontal"></i><i class="axis vertical"></i>
                   <span class="wire w4">W4</span><span class="wire w5">W5</span><span class="wire w6">W6</span>
-                  <button class="compass-knob" tabindex="-1" aria-hidden="true"></button>
+                  <span class="compass-knob" aria-hidden="true"></span>
                 </div>
                 <div class="compass-readout"><b id="distal-angle">0.0 deg</b><span id="distal-direction">CENTER</span></div>
               </section>
@@ -187,163 +234,139 @@
               <div class="range-labels"><span>0</span><span>288</span><span>577 mm</span></div>
             </div>
 
-            <section class="motor-card" aria-labelledby="motor-chart-title">
-              <div class="control-heading"><span id="motor-chart-title">MOTOR SIGNALS</span><em>LIVE / 4 S</em></div>
-              <canvas id="motor-chart" aria-label="Real-time normalized command history for motors M1 through M7"></canvas>
-              <div class="motor-legend" aria-hidden="true">
-                <span style="--motor-color:#e85bbd">M1</span><span style="--motor-color:#ff8a55">M2</span><span style="--motor-color:#f2c14e">M3</span><span style="--motor-color:#5ed39a">M4</span><span style="--motor-color:#4ecdc4">M5</span><span style="--motor-color:#5c91ff">M6</span><span style="--motor-color:#b07cff">M7</span>
-              </div>
-            </section>
-
             <div class="button-grid">
               <button class="control-button primary" id="pause-sim" disabled>Pause simulation</button>
               <button class="control-button" id="reset-sim" disabled>Reset model</button>
               <button class="control-button" id="toggle-lung" aria-pressed="false" disabled>Airway model: off</button>
               <button class="control-button" id="toggle-passive-lock" aria-pressed="false" disabled>Passive section: follow</button>
-              <button class="control-button" id="focus-tip" disabled>Follow tip</button>
+              <button class="control-button" id="focus-tip" aria-pressed="false" disabled>Follow tip</button>
             </div>
 
             <div class="runtime-note">
-              <span class="pulse"></span>
-              <p id="airway-mode-note"><b>Airway model disabled</b><br>Both the red surface and its collision boundary are removed, leaving the robot unobstructed for inspection.</p>
+              <p id="airway-mode-note"><b>Airway model disabled</b><br>Turn on the airway to see its surface and enable contact with the wall.</p>
             </div>
           </aside>
         </div>
       </div>
-      <p class="figure-caption"><b>Interactive MuJoCo twin.</b> The browser scene is generated from the complete desktop MJCF: base mechanism, 577 mm insertion stage, passive conduit, two active segments, six routed tendons, tip camera, and rigid non-convex airway collision geometry. The airway mesh bounds the lumen and prevents the continuum robot from crossing the inner wall.</p>
+
+        <p class="caption">This demo runs the MuJoCo model with manual steering. The MDS-Net experiments are shown separately in the videos and manuscript figures.</p>
+      </div>
     </section>
 
-    <section id="overview" class="section paper-chapter research-overview">
-      <header class="chapter-header">
-        <span class="chapter-number" aria-hidden="true">01</span>
-        <div><p class="kicker">OVERVIEW</p><h2>Closing the loop between physical dynamics and predictive simulation</h2><p class="chapter-dek">A mechanically explicit twin is continuously grounded by multimodal observations, then used to evaluate actions before physical execution.</p></div>
-      </header>
-
-      <div class="overview-story">
-        <article class="abstract-panel">
-          <span class="eyebrow">RESEARCH PREMISE</span>
-          <p class="abstract-copy">Safe autonomous pulmonary intervention requires a world model that remains mechanically interpretable while tracking changes in tendon transmission. BronchoTwin combines a measured dual-segment MuJoCo model with distributed shape observations, two EM poses, motor feedback, and command history. MDS-Net estimates curvature, bounded effective parameters, residuals, and confidence; accepted updates progressively align the twin for short-horizon prediction, state-dependent decoupling, and command transfer.</p>
-          <div class="topic-tags" aria-label="Core research themes"><span>REAL-TO-SIM</span><span>ONLINE GROUNDING</span><span>SIM-TO-REAL</span></div>
-        </article>
-        <figure class="paper-figure framework-figure">
+    <section class="wrap section chapter" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How the twin learns from motion</h2>
+      <div class="story">
+        <div>
+          <h3>From measurements to commands</h3>
+          <p>A tendon that bends the tip also loads the segment behind it. The same command can produce different shapes as the robot advances. BronchoTwin uses the measured motion to update its prediction before choosing the next command.</p>
+          <p>MDS-Net combines shape measurements, the poses of two electromagnetic probes, motor feedback and recent commands. Confidence and observability determine which updates the model accepts.</p>
+        </div>
+        <figure class="paper-figure">
           <img src="assets/paper-framework.png" width="1638" height="836" alt="Closed-loop multimodal dynamics grounding and model-mediated execution framework" loading="lazy">
-          <figcaption><b>Closed-loop framework.</b> Multimodal observations ground the dynamics state and bounded parameters; counterfactual rollouts guide execution.</figcaption>
+          <figcaption>The model evaluates candidate commands and uses the next observation to correct its prediction.</figcaption>
         </figure>
       </div>
-
-      <div class="contribution-rail" aria-label="Research contributions">
-        <article><b>01</b><div><h3>Mechanics first</h3><p>Measured geometry and tendon topology remain explicit in MuJoCo.</p></div></article>
-        <article><b>02</b><div><h3>Dynamics synchronized</h3><p>MDS-Net aligns shape, EM poses, motors, and delayed commands.</p></div></article>
-        <article><b>03</b><div><h3>Prediction made actionable</h3><p>Grounded response maps support rollout, transfer, and physical control.</p></div></article>
-      </div>
-    </section>
-
-    <section id="method" class="section paper-chapter evidence-section">
-      <header class="chapter-header">
-        <span class="chapter-number" aria-hidden="true">02</span>
-        <div><p class="kicker">METHOD</p><h2>Measured mechanics. Bounded adaptation. Shared evidence.</h2><p class="chapter-dek">The model preserves the physical transmission architecture while updating only a compact, interpretable dynamics state.</p></div>
-      </header>
-
-      <div class="method-board">
-        <article class="method-card model-card">
-          <div class="method-card-copy">
-            <span class="eyebrow">PHYSICS-GROUNDED MODEL</span>
-            <h3>The transmission topology stays visible</h3>
-            <p>Two compliant 21 mm segments, six routed tendons, rigid transitions, airway contact, and linear insertion are represented directly. Distal tendons traverse the proximal segment, preserving configuration-dependent coupling.</p>
-          </div>
+      <div class="story reverse">
+        <div>
+          <h3>Two segments, six tendons</h3>
+          <p>Each 21 mm bending segment has three tendons. The distal tendons run through both segments. A seventh motor controls insertion over a 577 mm stroke.</p>
+          <p>Geometry and tendon routing stay fixed. The model can update 12 bounded parameters for stiffness, damping, transmission, pretension, hysteresis and coupling.</p>
           <figure class="paper-figure">
-            <img src="assets/paper-structure.png" width="1602" height="1135" alt="Physics-grounded MuJoCo structure, tendon layout, and discretized continuum model" loading="lazy">
-            <figcaption><b>Model structure.</b> Routed tendons, compliant joints, and collision geometry reproduce the physical transmission architecture.</figcaption>
-          </figure>
-          <figure class="paper-figure dimension-figure">
-            <img src="assets/paper-dimensions.png" width="1455" height="264" alt="Measured segment dimensions of the dual-segment continuum robot" loading="lazy">
-            <figcaption><b>Measured geometry.</b> The 54 mm distal assembly fixes segment spans, rigid transforms, contact surfaces, and virtual sensor sites.</figcaption>
-          </figure>
-          <div class="parameter-pills" aria-label="Bounded dynamics parameters"><span>K / stiffness</span><span>D / damping</span><span>mu / transmission</span><span>T0 / pretension</span><span>b / hysteresis</span><span>C / coupling</span></div>
-        </article>
-
-        <article class="method-card validation-card">
-          <div class="method-card-copy">
-            <span class="eyebrow">EXPERIMENTAL VALIDATION</span>
-            <h3>One clock connects sensing to execution</h3>
-            <p>Seven motor drives, tendon sensing, two EM probes, RGB-D vision, distributed shape markers, and the transparent airway phantom are synchronized for grounding and model-mediated visual servoing.</p>
-          </div>
-          <figure class="paper-figure">
-            <img src="assets/paper-platform.jpg" width="2204" height="1428" alt="Experimental robotic bronchoscope platform and synchronized sensing hardware" loading="lazy">
-            <figcaption><b>Experimental platform.</b> Sensing and actuation share a hardware clock across the 692 mm transmission span.</figcaption>
-          </figure>
-          <figure class="paper-figure grounding-figure">
-            <img src="assets/paper-grounding.png" width="1650" height="713" alt="Physical and simulated configurations during shared-command Real-to-Sim grounding" loading="lazy">
-            <figcaption><b>Shared-command grounding.</b> Identical Motor1-Motor7 commands excite insertion and single- or dual-segment bending.</figcaption>
-          </figure>
-        </article>
-      </div>
-    </section>
-
-    <section id="results" class="section paper-chapter results-section">
-      <header class="chapter-header results-header">
-        <span class="chapter-number" aria-hidden="true">03</span>
-        <div><p class="kicker">RESULTS</p><h2>Convergent grounding that remains useful for control</h2><p class="chapter-dek">Error falls as synchronization confidence rises, while branch-wise consistency is retained across 65 terminal airway paths.</p></div>
-      </header>
-      <div class="result-cards">
-        <article><b>50%</b><span>lower final-window mean position error</span><small>3.0 to 1.44 mm over the 80 s sequence</small></article>
-        <article><b>0.91</b><span>final synchronization confidence</span><small>with accepted update activity reduced to 0.05</small></article>
-        <article><b>1.15 mm</b><span>median branch-wise position RMSE</span><small>evaluated across 65 terminal airway paths</small></article>
-        <article><b>r = 0.83</b><span>error correlation with path length</span><small>capturing increased difficulty in deeper navigation</small></article>
-      </div>
-
-      <div class="result-figure-grid">
+          <img src="assets/paper-dimensions.png" width="1455" height="264" alt="Measured segment dimensions of the dual-segment continuum robot" loading="lazy">
+          <figcaption>The distal assembly spans 54 mm, including rigid transitions.</figcaption>
+        </figure>
+        </div>
         <figure class="paper-figure">
+          <img src="assets/paper-structure.png" width="1602" height="1135" alt="Physics-grounded MuJoCo structure, tendon layout, and discretized continuum model" loading="lazy">
+          <figcaption>The MuJoCo model represents tendon routes, compliant joints and contact surfaces.</figcaption>
+        </figure>
+      </div>
+      <div class="story">
+        <div>
+          <h3>One clock for the robot and its twin</h3>
+          <p>A workstation synchronizes the seven motor drives, two electromagnetic probes, an RGB-D camera and shape markers. The transparent airway phantom makes the motion visible from outside the robot.</p>
+          <p>For the shared-command sequence, both systems receive the same motor inputs. Comparing their responses reveals where the model diverges.</p>
+        </div>
+        <figure class="paper-figure">
+          <img src="assets/paper-platform.jpg" width="2204" height="1428" alt="Experimental robotic bronchoscope platform and synchronized sensing hardware" loading="lazy">
+          <figcaption>The experimental setup includes a linear stage, tendon drives and synchronized sensors.</figcaption>
+        </figure>
+      </div>
+      <figure class="paper-figure">
+          <img src="assets/paper-grounding.png" width="1650" height="713" alt="Physical and simulated configurations during shared-command Real-to-Sim grounding" loading="lazy">
+          <figcaption>Physical and simulated responses during insertion, single-segment bending and coordinated bending.</figcaption>
+        </figure>
+    </section>
+
+    <section id="results" class="results section" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title">Results in the manuscript</h2>
+        <p class="lede">The manuscript examines two questions. How does the model change over an 80-second sequence? How does position error vary across 65 airway paths?</p>
+        <div class="results-layout">
+          <article>
+            <h3>Online adaptation</h3>
+            <p>The reported mean position error drops from <b>3.0 to 1.44 mm</b>, about 50%. The final synchronization confidence is 0.91 and update activity is 0.05.</p>
+            <figure class="paper-figure">
           <img src="assets/paper-adaptation.png" width="1568" height="971" alt="Accepted dynamics parameters, model error, confidence, and update activity during online synchronization" loading="lazy">
-          <figcaption><b>Online adaptation.</b> Error falls, confidence rises, and updates diminish as synchronization stabilizes.</figcaption>
+          <figcaption>The twin time series includes simulated values to illustrate how the model adapts.</figcaption>
         </figure>
-        <figure class="paper-figure">
+          </article>
+          <article>
+            <h3>Variation across paths</h3>
+            <p>Across 65 terminal paths, the reported median position RMSE is <b>1.15 mm</b>. Longer paths tend to show larger errors, with a correlation of 0.83.</p>
+            <figure class="paper-figure">
           <img src="assets/paper-branches.png" width="1569" height="646" alt="Real-to-Sim position consistency across 65 terminal airway paths" loading="lazy">
-          <figcaption><b>Terminal-path consistency.</b> Median branch-wise RMSE is 1.15 mm and correlates with root-to-terminal path length.</figcaption>
+          <figcaption>This analysis uses a simulated error field. The values do not establish physical navigation accuracy.</figcaption>
         </figure>
-        <figure class="paper-figure navigation-figure">
+          </article>
+        </div>
+        <figure class="paper-figure">
           <img src="assets/paper-navigation.png" width="1650" height="368" alt="Chronological physical and simulated states during a complete B12 airway navigation trial" loading="lazy">
-          <figcaption><b>Complete B12 trial.</b> Paired physical and simulated states span entrance, branch insertion, deep navigation, and retraction.</figcaption>
+          <figcaption>B12 navigation sequence. The paired views follow entry, insertion into a branch and withdrawal.</figcaption>
         </figure>
       </div>
-      <p class="result-statement">The grounded twin stays close enough to the physical robot to support action-conditioned prediction and command transfer.</p>
     </section>
 
-    <section class="section citation-section">
-      <p class="kicker">PAPER AND CODE</p>
-      <h2>Research in progress</h2>
-      <p>The associated ICRA manuscript is in preparation and has not yet been published. The title, author list, preprint, and citation record will be updated when the manuscript is made public. The repository currently provides the complete research software, MuJoCo model, control modules, and browser simulation.</p>
-      <div class="citation-links">
-        <a class="pill-link dark" href="https://tanjingv.github.io/brnchus_robot/#simulation">Project page</a>
-        <a class="pill-link" href="https://anonymous.4open.science/r/brnchus_robot-AC6D/">View repository</a>
-        <a class="pill-link" href="https://anonymous.4open.science/r/brnchus_robot-AC6D/issues">Report an issue</a>
+    <section class="wrap section resources" id="resources" aria-labelledby="resources-title">
+      <div>
+        <h2 id="resources-title">Paper and code</h2>
+        <p>Multimodal Dynamics Grounding for an Actionable World Model of a Dual-Segment Tendon-Driven Continuum Robot</p>
+        <small>ICRA manuscript in preparation</small>
+      </div>
+      <div class="resource-links">
+        <a href="https://github.com/TanJingV/brnchus_robot">Source code on GitHub <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a href="https://github.com/TanJingV/brnchus_robot/tree/main/docs/site/sim">MuJoCo model and meshes <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a href="sim/bronchoscope_web.xml" download>Download MJCF <small>XML only</small> <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></a>
       </div>
     </section>
   </main>
-
-  <dialog class="figure-dialog" id="figure-dialog" aria-labelledby="figure-dialog-caption">
-    <div class="figure-dialog-shell">
-      <button class="figure-dialog-close" id="figure-dialog-close" type="button" aria-label="Close enlarged figure">&#10005;</button>
-      <img id="figure-dialog-image" alt="">
-      <p id="figure-dialog-caption"></p>
-    </div>
-  </dialog>
-
-  <dialog class="video-dialog" id="video-dialog" aria-labelledby="dialog-video-title">
-    <div class="video-dialog-shell">
-      <button class="video-dialog-close" id="video-dialog-close" type="button" aria-label="Close video">&#10005;</button>
-      <video id="dialog-video" controls playsinline preload="metadata"></video>
-      <div class="video-dialog-caption"><span id="dialog-video-label"></span><h2 id="dialog-video-title"></h2></div>
-    </div>
-  </dialog>
-
   <footer>
-    <a class="wordmark" href="#top">BRONCHOTWIN / MUJOCO</a>
-    <p>Interactive physics-grounded simulation for a dual-segment robotic bronchoscope.</p>
-    <a href="https://continuumroboticslab.github.io/opencr-mujoco/">Design reference</a>
+    <div class="wrap">
+      <a class="wordmark" href="#top"><img src="favicon.svg" width="30" height="30" alt="">BronchoTwin</a>
+      <a href="https://continuumroboticslab.github.io/opencr-mujoco/">Design reference</a>
+      <a href="https://github.com/TanJingV/brnchus_robot/issues">Report an issue</a>
+      <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
+    </div>
   </footer>
-  <script src="figure-lightbox.js?v=1" defer></script>
-  <script src="video-showcase.js?v=1" defer></script>
-  <script type="module" src="simulator.js?v=24"></script>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="guide-body">
+      <div class="section-head"><h2 id="guide-title">Simulator controls</h2><button class="arrow" aria-label="Close guide" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <dl>
+        <dt>Bend either segment</dt><dd>Drag a dial or focus it and press the arrow keys. Hold Shift for finer adjustments. Press Space or Home to center it.</dd>
+        <dt>Advance the scope</dt><dd>Move the insertion slider. Turn on the airway model to show the wall and enable contact. Retract or adjust the bend if the wall limits forward motion.</dd>
+        <dt>Change the view</dt><dd>Drag to orbit, right-drag to pan, and scroll or pinch to zoom. Focus the scene to use arrow keys, + and −. Press Home to return to the tip.</dd>
+        <dt>Inspect the response</dt><dd>Follow the tip as it moves, or lock the passive section to isolate bending. Pause holds the current simulation. Reset restores the starting pose.</dd>
+      </dl>
+    </div>
+  </dialog>
+  <dialog id="video-dialog" aria-labelledby="dialog-video-title">
+    <div class="dialog-head"><h2 id="dialog-video-title"></h2><button class="arrow" data-close aria-label="Close video"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <video id="dialog-video" controls playsinline preload="none"></video>
+    <div class="dialog-foot"><p id="dialog-video-description"></p><button type="button" class="arrow" id="dialog-prev" aria-label="Previous video"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" class="arrow" id="dialog-next" aria-label="Next video"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+  </dialog>
+  <dialog id="figure-dialog" aria-labelledby="figure-dialog-caption">
+    <div class="dialog-head"><p id="figure-dialog-caption"></p><button class="arrow" id="figure-dialog-close" data-close aria-label="Close enlarged figure"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="zoom-area"></div>
+  </dialog>
 </body>
 </html>

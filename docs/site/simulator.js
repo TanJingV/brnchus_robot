@@ -95,7 +95,11 @@ let proximalEndBodyId = -1;
 let filteredActiveRotation = new THREE.Vector3();
 let lungFlexId = -1;
 let lungCollisionMasks = null;
-let lastFrame = performance.now();
+let frameId = null;
+let windowInView = !("IntersectionObserver" in window);
+let suspendedAt = null;
+let inactiveDuration = 0;
+let lastFrame = 0;
 let telemetryDeadline = 0;
 let motorSampleDeadline = 0;
 let mainRenderDeadline = 0;
@@ -111,12 +115,19 @@ function setLoad(percent, title, detail) {
   $("#load-detail").textContent = detail;
 }
 
+function setText(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
 function setRuntime(label, type = "") {
-  $("#runtime-state").textContent = label;
-  $("#runtime-dot").className = type;
+  setText($("#runtime-state"), label);
+  const dot = $("#runtime-dot");
+  if (dot.className !== type) dot.className = type;
 }
 
 function setControlsEnabled(enabled) {
+  $(".control-rail").inert = !enabled;
+  $("#sim-window").classList.toggle("pending", !enabled);
   ["#insertion", "#pause-sim", "#reset-sim", "#toggle-lung", "#toggle-passive-lock", "#focus-tip"].forEach((selector) => {
     $(selector).disabled = !enabled;
   });
@@ -267,14 +278,16 @@ function setupScene() {
   tipCamera = new THREE.PerspectiveCamera(72, 1, 0.00035, 1.5);
   tipCamera.up.set(0, 0, 1);
 
+  const compact = window.matchMedia("(pointer: coarse), (max-width: 760px)").matches;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
   renderer = new THREE.WebGLRenderer({ canvas: $("#mujoco-canvas"), antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
   tipRenderer = new THREE.WebGLRenderer({ canvas: $("#tip-canvas"), antialias: true, alpha: false });
-  tipRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  tipRenderer.setPixelRatio(compact ? 1 : pixelRatio);
   tipRenderer.outputColorSpace = THREE.SRGBColorSpace;
   tipRenderer.toneMapping = THREE.ACESFilmicToneMapping;
   tipRenderer.toneMappingExposure = 1.25;
@@ -340,9 +353,12 @@ class CompassControl {
     this.angleOutput = $(angleOutput);
     this.directionOutput = $(directionOutput);
     this.pointerId = null;
+    this.pad.setAttribute("aria-describedby", `${this.angleOutput.id} ${this.directionOutput.id}`);
+    this.pad.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown Space Home");
 
     this.pad.addEventListener("pointerdown", (event) => {
-      if (!state.ready) return;
+      if (!state.ready || this.pointerId !== null || event.button !== 0) return;
+      this.pad.focus({ preventScroll: true });
       this.pointerId = event.pointerId;
       this.pad.setPointerCapture(event.pointerId);
       this.updateFromPointer(event);
@@ -355,16 +371,20 @@ class CompassControl {
     };
     this.pad.addEventListener("pointerup", release);
     this.pad.addEventListener("pointercancel", release);
-    this.pad.addEventListener("dblclick", () => this.set(0, 0));
+    this.pad.addEventListener("lostpointercapture", release);
+    this.pad.addEventListener("dblclick", () => {
+      if (state.ready) this.set(0, 0);
+    });
     this.pad.addEventListener("keydown", (event) => {
-      if (!state.ready) return;
+      if (!state.ready || event.altKey || event.metaKey || event.ctrlKey) return;
+      const step = event.shiftKey ? 0.02 : 0.08;
       const increments = {
-        ArrowLeft: [-0.08, 0],
-        ArrowRight: [0.08, 0],
-        ArrowUp: [0, -0.08],
-        ArrowDown: [0, 0.08],
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
       };
-      if (event.code === "Space") {
+      if (event.key === " " || event.code === "Space" || event.key === "Home") {
         event.preventDefault();
         this.set(0, 0);
       } else if (increments[event.key]) {
@@ -390,13 +410,13 @@ class CompassControl {
     const scale = magnitude > 1 ? 1 / magnitude : 1;
     this.vector.x = x * scale;
     this.vector.y = y * scale;
-    const distance = Math.min(this.pad.clientWidth * 0.39, this.pad.clientWidth * 0.39 * Math.hypot(this.vector.x, this.vector.y));
     const direction = Math.atan2(this.vector.y, this.vector.x);
-    this.knob.style.transform = `translate(calc(-50% + ${Math.cos(direction) * distance}px), calc(-50% + ${Math.sin(direction) * distance}px))`;
+    this.knob.style.left = `${50 + 39 * this.vector.x}%`;
+    this.knob.style.top = `${50 + 39 * this.vector.y}%`;
 
     const bend = THREE.MathUtils.radToDeg(0.5 * MAX_BEND_RAD * Math.hypot(this.vector.x, this.vector.y) ** 2);
-    this.angleOutput.textContent = `${bend.toFixed(1)} deg`;
-    this.directionOutput.textContent = bend < 0.1 ? "CENTER" : `${((THREE.MathUtils.radToDeg(-direction) + 360) % 360).toFixed(0)} deg`;
+    setText(this.angleOutput, `${bend.toFixed(1)} deg`);
+    setText(this.directionOutput, bend < 0.1 ? "CENTER" : `${((THREE.MathUtils.radToDeg(-direction) + 360) % 360).toFixed(0)} deg`);
   }
 }
 
@@ -405,7 +425,7 @@ const distalCompass = new CompassControl("#distal-pad", "distal", "#distal-angle
 
 function wakePhysics() {
   state.physicsSleeping = false;
-  state.lastControlChange = performance.now();
+  state.lastControlChange = activeTime();
   if (state.ready && !state.paused) setRuntime("Running live", "ready");
 }
 
@@ -554,7 +574,7 @@ function resetSimulation() {
   state.insertionTarget = 0;
   state.insertionCommand = 0;
   state.physicsSleeping = false;
-  state.lastControlChange = performance.now();
+  state.lastControlChange = activeTime();
   state.lastControlSource = null;
   state.boundaryLimitedUntil = 0;
   distalFeedback.set(0, 0);
@@ -670,10 +690,45 @@ function setLungEnabled(enabled) {
     : "AIRWAY MODEL DISABLED";
   $("#airway-mode-note").innerHTML = enabled
     ? "<b>Directional airway boundary enforced</b><br>Commands that deepen wall penetration are range-limited. Inward bending, tangential motion, and retraction remain available."
-    : "<b>Airway model disabled</b><br>Both the red surface and its collision boundary are removed, leaving the robot unobstructed for inspection.";
+    : "<b>Airway model disabled</b><br>Turn on the airway to see its surface and enable contact with the wall.";
+}
+
+function handleCameraKey(event) {
+  if (!state.ready || event.target !== event.currentTarget || event.altKey || event.metaKey || event.ctrlKey) return;
+  const offset = camera.position.clone().sub(orbit.target);
+  const angle = Math.PI / 24;
+  switch (event.key) {
+    case "Home":
+      event.preventDefault();
+      focusMainCameraOnTip();
+      return;
+    case "ArrowLeft":
+    case "ArrowRight":
+      offset.applyAxisAngle(camera.up, event.key === "ArrowLeft" ? angle : -angle);
+      break;
+    case "ArrowUp":
+    case "ArrowDown": {
+      const side = new THREE.Vector3().crossVectors(camera.up, offset).normalize();
+      const polar = offset.angleTo(camera.up);
+      const target = THREE.MathUtils.clamp(polar + (event.key === "ArrowUp" ? -angle : angle), 0.01, Math.PI - 0.01);
+      offset.applyAxisAngle(side, target - polar);
+      break;
+    }
+    case "+":
+    case "=":
+    case "-":
+      offset.multiplyScalar(event.key === "-" ? 1.12 : 1 / 1.12);
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  camera.position.copy(orbit.target).add(offset);
+  orbit.update();
 }
 
 function setupControls() {
+  $("#scene-stage").addEventListener("keydown", handleCameraKey);
   $("#insertion").addEventListener("input", (event) => {
     wakePhysics();
     state.lastControlSource = "insertion";
@@ -684,7 +739,8 @@ function setupControls() {
   $("#pause-sim").addEventListener("click", () => {
     state.paused = !state.paused;
     $("#pause-sim").textContent = state.paused ? "Resume simulation" : "Pause simulation";
-    setRuntime(state.paused ? "Paused" : "Running live", state.paused ? "" : "ready");
+    const runningLabel = state.physicsSleeping ? "Settled" : "Running live";
+    setRuntime(state.paused ? "Paused" : runningLabel, state.paused ? "" : "ready");
   });
   $("#reset-sim").addEventListener("click", resetSimulation);
   $("#toggle-lung").addEventListener("click", () => {
@@ -701,12 +757,17 @@ function setupControls() {
     $("#toggle-passive-lock").classList.toggle("active", state.passiveDebugLocked);
     $("#toggle-passive-lock").setAttribute("aria-pressed", String(state.passiveDebugLocked));
   });
+  $("#focus-tip").setAttribute("aria-pressed", String(state.followTip));
   $("#focus-tip").addEventListener("click", () => {
     state.followTip = !state.followTip;
     $("#focus-tip").textContent = state.followTip ? "Stop following" : "Follow tip";
     $("#focus-tip").classList.toggle("active", state.followTip);
+    $("#focus-tip").setAttribute("aria-pressed", String(state.followTip));
   });
-  $("#retry-sim").addEventListener("click", () => location.reload());
+  $("#retry-sim").addEventListener("click", () => {
+    if (location.hash !== "#simulation") history.replaceState(history.state, "", "#simulation");
+    location.reload();
+  });
 }
 
 setupControls();
@@ -716,7 +777,8 @@ function resizeRenderer(targetRenderer, targetCamera) {
   const width = Math.max(1, canvas.clientWidth);
   const height = Math.max(1, canvas.clientHeight);
   const dpr = targetRenderer.getPixelRatio();
-  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+  // Three.js floors the drawing-buffer dimensions, including fractional DPRs.
+  if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
     targetRenderer.setSize(width, height, false);
     targetCamera.aspect = width / height;
     targetCamera.updateProjectionMatrix();
@@ -770,11 +832,11 @@ function updateTelemetry(now) {
   if (now < telemetryDeadline || tipSiteId < 0) return;
   telemetryDeadline = now + 90;
   const offset = tipSiteId * 3;
-  $("#sim-time").textContent = `${data.time.toFixed(2)} s`;
-  $("#tip-x").textContent = `${(data.site_xpos[offset] * 1000).toFixed(1)} mm`;
-  $("#tip-y").textContent = `${(data.site_xpos[offset + 1] * 1000).toFixed(1)} mm`;
-  $("#tip-z").textContent = `${(data.site_xpos[offset + 2] * 1000).toFixed(1)} mm`;
-  $("#contacts").textContent = String(data.ncon);
+  setText($("#sim-time"), `${data.time.toFixed(2)} s`);
+  setText($("#tip-x"), `${(data.site_xpos[offset] * 1000).toFixed(1)} mm`);
+  setText($("#tip-y"), `${(data.site_xpos[offset + 1] * 1000).toFixed(1)} mm`);
+  setText($("#tip-z"), `${(data.site_xpos[offset + 2] * 1000).toFixed(1)} mm`);
+  setText($("#contacts"), String(data.ncon));
 }
 
 function contactBufferView(buffer) {
@@ -855,6 +917,8 @@ function normalizedMotorSignals() {
 }
 
 function drawMotorChart(now) {
+  if (now < motorSampleDeadline) return;
+  motorSampleDeadline = now + MOTOR_SAMPLE_INTERVAL_MS;
   const canvas = $("#motor-chart");
   const context = canvas.getContext("2d");
   const width = Math.max(1, canvas.clientWidth);
@@ -883,16 +947,13 @@ function drawMotorChart(now) {
     context.stroke();
   });
   context.fillStyle = "#687a93";
-  context.font = '7px "SFMono-Regular", Consolas, monospace';
+  context.font = '10px "SFMono-Regular", Consolas, monospace';
   context.textAlign = "right";
   context.fillText("+1", left - 4, top + 3);
   context.fillText("0", left - 4, (top + bottom) / 2 + 3);
   context.fillText("-1", left - 4, bottom + 3);
 
-  if (now >= motorSampleDeadline) {
-    motorSampleDeadline = now + MOTOR_SAMPLE_INTERVAL_MS;
-    motorHistory.push({ timestamp: now / 1000, values: normalizedMotorSignals() });
-  }
+  motorHistory.push({ timestamp: now / 1000, values: normalizedMotorSignals() });
   const latestTime = now / 1000;
   const windowStart = latestTime - MOTOR_HISTORY_SECONDS;
   while (motorHistory.length && motorHistory[0].timestamp < windowStart) motorHistory.shift();
@@ -921,9 +982,50 @@ function drawMotorChart(now) {
   context.fillText("now", right, height - 4);
 }
 
-function animate(now) {
-  requestAnimationFrame(animate);
+// Freeze the chart, control timeout and contact notices together while the demo
+// is out of view. A user's explicit pause is independent of page visibility.
+function activeTime(timestamp = performance.now()) {
+  return (suspendedAt ?? timestamp) - inactiveDuration;
+}
+
+function syncAnimation() {
   if (!state.ready) return;
+  const now = performance.now();
+  if (document.hidden || !windowInView || $("dialog[open]")) {
+    suspendedAt ??= now;
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    return;
+  }
+  if (frameId !== null) return;
+  if (suspendedAt !== null) {
+    inactiveDuration += now - suspendedAt;
+    suspendedAt = null;
+  }
+  lastFrame = activeTime(now);
+  mainRenderDeadline = tipRenderDeadline = telemetryDeadline = 0;
+  frameId = requestAnimationFrame(animate);
+}
+
+function observeVisibility() {
+  document.addEventListener("visibilitychange", syncAnimation);
+  const dialogs = new MutationObserver(syncAnimation);
+  document.querySelectorAll("dialog").forEach((dialog) => {
+    dialogs.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      windowInView = entries[entries.length - 1].isIntersecting;
+      syncAnimation();
+    });
+    observer.observe($("#sim-window"));
+  }
+  syncAnimation();
+}
+
+function animate(timestamp) {
+  frameId = requestAnimationFrame(animate);
+  const now = activeTime(timestamp);
   const elapsed = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
   if (!state.paused && !state.physicsSleeping) {
@@ -1086,7 +1188,6 @@ async function initialize() {
     stepQvelSnapshot = new Float64Array(model.nv);
     mujoco.mj_resetDataKeyframe(model, data, 0);
     mujoco.mj_forward(model, data);
-    state.lastControlChange = performance.now();
 
     actuatorIds = ["act_t1", "act_t2", "act_t3", "act_t4", "act_t5", "act_t6", "act_slid_M"].map(actuatorId);
     actuatorBaselines = actuatorIds.slice(0, 6).map((id) => data.ctrl[id]);
@@ -1130,16 +1231,21 @@ async function initialize() {
     $("#load-panel").hidden = true;
     $("#load-panel").style.display = "none";
     setRuntime("Running live", "ready");
-    lastFrame = performance.now();
+    state.lastControlChange = activeTime();
+    observeVisibility();
   } catch (error) {
     console.error(error);
+    state.ready = false;
+    setControlsEnabled(false);
     $("#load-panel").hidden = true;
     $("#load-panel").style.display = "none";
     $("#scene-error").hidden = false;
-    $("#error-message").textContent = error?.message || String(error);
+    const message = error?.message || String(error);
+    $("#error-message").textContent = /WebGL/i.test(message)
+      ? "This simulation needs WebGL 2. Enable hardware acceleration or try a browser with WebGL 2 support."
+      : message;
     setRuntime("Startup failed", "error");
   }
 }
 
-requestAnimationFrame(animate);
 initialize();
