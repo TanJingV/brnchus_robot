@@ -107,7 +107,7 @@
     $("#load-panel").hidden = false;
     $("#runtime-state").textContent = "Loading";
     try {
-      await import("./simulator.js?v=45");
+      await import("./simulator.js?v=46");
     } catch (error) {
       $("#load-panel").hidden = true;
       $("#scene-error").hidden = false;

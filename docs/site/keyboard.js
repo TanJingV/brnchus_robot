@@ -22,6 +22,9 @@ export function bindKeys(windowElement, actions) {
   const keyName = key => key === "q" ? "arrowdown" : key === "e" ? "arrowup" : key;
   bind("p", actions.pause);
   bind("r", actions.reset);
+  bind("g", actions.guide);
+  bind("f", actions.wall);
+  bind("h", actions.hint);
   bind("c", () => {
     actions.proximal.set(0, 0);
     actions.distal.set(0, 0);

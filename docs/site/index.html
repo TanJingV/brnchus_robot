@@ -13,11 +13,11 @@
   <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="vendor/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=45">
+  <link rel="stylesheet" href="styles.css?v=46">
   <script type="importmap">
     {"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
-  <script src="project.js?v=45" defer></script>
+  <script src="project.js?v=46" defer></script>
   <script src="video-showcase.js?v=43" defer></script>
   <script src="figure-lightbox.js?v=30" defer></script>
 </head>
@@ -153,7 +153,7 @@
             <button class="outline" id="guide-open">Controls guide</button>
           </div>
         </div>
-        <p class="sim-intro">Click the scene and hold ↑ or ↓ to move. Tap A or D before the first fork, or steer with the dials. Choose Optics to inspect the tip.</p>
+        <p class="sim-intro">Select a path and click the scene. Hold ↑ or ↓ to move. Steer with WASD and IJKL, or press G for bend assist. In assist, F enables a flexible wall.</p>
       <div class="sim-window pending" id="sim-window">
         <div class="window-bar">
           <strong>Model v1.0.0 · MuJoCo 4.2</strong>
@@ -161,6 +161,7 @@
             <span><kbd data-key="w">W</kbd><kbd data-key="a">A</kbd><kbd data-key="s">S</kbd><kbd data-key="d">D</kbd> Proximal</span>
             <span><kbd data-key="i">I</kbd><kbd data-key="j">J</kbd><kbd data-key="k">K</kbd><kbd data-key="l">L</kbd> Distal</span>
             <span><kbd data-key="arrowup">↑</kbd><kbd data-key="arrowdown">↓</kbd> Advance / retract</span>
+            <span><kbd data-key="g">G</kbd> Assist</span>
             <span><kbd data-key="c">C</kbd> Center</span>
             <span><kbd data-key="p">P</kbd> Pause</span>
             <span><kbd data-key="r">R</kbd> Reset</span>
@@ -170,7 +171,7 @@
 
         <div class="sim-layout">
           <div class="scene-column">
-            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="MuJoCo simulation. WASD and IJKL to bend, Up to advance, Down to retract. P pauses, R resets, C centers both dials." aria-keyshortcuts="W A S D I J K L ArrowUp ArrowDown Q E P R C">
+            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="MuJoCo simulation. WASD and IJKL to bend, Up to advance, Down to retract. G toggles bend assist, F toggles wall flexibility in assist, H toggles the manual direction marker. P pauses, R resets, C centers both dials." aria-keyshortcuts="W A S D I J K L ArrowUp ArrowDown Q E P R C G F H">
               <canvas id="mujoco-canvas"></canvas>
 
               <div class="boundary-badge disabled" id="boundary-status"><i></i><span id="boundary-label">AIRWAY MODEL DISABLED</span></div>
@@ -222,6 +223,7 @@
             <div class="tip-card">
               <div class="control-heading"><span id="scope-title">TIP CAMERA</span><em>70° FOV</em></div>
               <button id="scope-zoom" aria-label="Enlarge endoscopic view" aria-expanded="false">
+                <span id="look-ahead" hidden aria-hidden="true"></span>
                 <canvas id="tip-canvas" aria-label="Simulated endoscopic view"></canvas>
                 <svg class="icon" aria-hidden="true"><use href="#i-out"/></svg>
               </button>
@@ -260,6 +262,8 @@
             </div>
 
             <div class="button-grid">
+              <button class="control-button" id="bend-guide" aria-pressed="false" title="G toggles steering assistance and resets the scope">Bend assist: off (G)</button>
+              <button class="control-button" id="wall-yield" title="Allow up to 0.15 mm of local wall motion. Returning to rigid resets the scope." aria-pressed="false" hidden>Wall: rigid (F)</button>
               <button class="control-button primary" id="pause-sim" disabled>Pause simulation</button>
               <button class="control-button" id="reset-sim" disabled>Reset model</button>
               <button class="control-button" id="toggle-lung" aria-pressed="false" disabled>Airway model: off</button>
@@ -274,7 +278,7 @@
         </div>
       </div>
 
-        <p class="caption">Path preview moves the camera while the robot stays still. The interactive model uses manual steering. See the videos and figures for the MDS-Net experiments.</p>
+        <p class="caption">The gold ring in the tip view shows the next turn (H to hide). Path preview moves only the camera. Bend assist uses inverse kinematics while you control insertion. The optional flexible wall allows up to 0.15 mm of simulated motion. It is an illustrative setting.</p>
         <section class="model-release" aria-labelledby="model-heading">
           <div>
             <h3 id="model-heading">MuJoCo model v1.0.0</h3>
@@ -416,6 +420,12 @@
           <span><kbd>R</kbd> Reset pose</span>
         </dd>
         <dt>Bend either segment</dt><dd>Drag a dial or use WASD and IJKL. Hold Shift for finer adjustments. Press Space or Home to center it.</dd>
+        <dt>Manual navigation</dt>
+        <dd>The gold ring in the tip view points about 12 mm ahead along the selected path. A chevron indicates a turn outside the view. Press H to hide or show it. This is a direction cue only. Check the airway before advancing.</dd>
+        <dt>Follow a selected path</dt>
+        <dd>Choose a path, click the scene and press G to toggle bend assist. Changing modes, or changing paths while assisted, resets the scope. Hold ↑ to advance and ↓ to withdraw. WASD and IJKL trim the bend. C clears the trim. If a turn blocks withdrawal, the simulator eases the trim until the scope can move safely.</dd>
+        <dd>Assist fits the joints to a smoothed path with the wall guard active. It uses kinematics instead of tendon dynamics. The distance is measured from the actual tip to the original target. Within 5 mm counts as near the target. A narrow branch can still stop the scope.</dd>
+        <dd>Assist starts with a rigid wall. Press F to allow up to 0.15 mm of local wall displacement at contact. This illustrative setting is not a measured tissue property. Turning it off resets the scope. The original model stays unchanged.</dd>
         <dt>Advance the scope</dt><dd>Tap ↑ or ↓ for 1 mm, or use the slider and ±1 mm buttons. Actual shows the measured insertion. At a wall, steer with A or D to resume an unfinished slider move. If the tip has no clear path, retract a few millimetres and turn again. Switching the airway off lets you practice freely. Switching it back on restores the last airway pose.</dd>
         <dt>Change the view</dt><dd>Choose Airway, Tip or Bench to reframe the scene. Optics isolates the channel tip for a close look while airway contact stays active if enabled. Drag to orbit, right-drag to pan, and scroll or pinch to zoom. Tap the endoscopic view to enlarge it. With the scene focused, use ← / → and Page Up / Page Down to orbit, + and − to zoom. Press Home to return to the tip.</dd>
         <dt>Inspect the response</dt><dd>Follow the tip as it moves, or lock the passive section to isolate bending. Pause holds the current simulation. Reset restores the starting pose.</dd>

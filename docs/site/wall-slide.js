@@ -26,7 +26,7 @@ export class WallSlide {
     for (const { dof, guideExit } of this.followers) {
       weights.fill(insertion > guideExit ? .025 : 0, dof, dof + 3);
     }
-    for (let iteration = 0; iteration < 8; iteration++) {
+    for (let iteration = 0; iteration < 14; iteration++) {
       const hit = guard.hit;
       if (!hit || guard.gap < 0 || guard.gap > .003) break;
       mj.mj_comPos(model, data);
@@ -40,7 +40,7 @@ export class WallSlide {
         norm += g * delta[i];
       }
       if (norm < 1e-10) break;
-      const scale = (guard.gap + .00006) / norm;
+      const scale = (guard.gap + .000017) / norm;
       for (let i = 0; i < n; i++) delta[i] *= scale;
       mj.mj_integratePos(model, data.qpos, delta, 1);
       mj.mj_kinematics(model, data);

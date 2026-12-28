@@ -1,15 +1,16 @@
 import * as THREE from "three";
+import { BendGuide } from "./bend-guide.js?v=46";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { bindKeys } from "./keyboard.js?v=44";
-import { WallGuard } from "./wall-guard.js?v=45";
-import { WallSlide } from "./wall-slide.js?v=45";
+import { bindKeys } from "./keyboard.js?v=46";
+import { WallGuard } from "./wall-guard.js?v=46";
+import { WallSlide } from "./wall-slide.js?v=46";
 import { Airway } from "./airway.js?v=42";
 import { loadMeshes } from "./mesh-pack.js?v=42";
 import loadMujoco from "./vendor/mujoco/mujoco.js";
 
 const $ = (selector) => document.querySelector(selector);
 const ASSET_VERSION = "45";
-const MODEL_URL = `sim/bronchoscope_web.xml?v=${ASSET_VERSION}`;
+const MODEL_URL = `sim/bronchoscope_web.xml?v=46`;
 const SURFACE = "part/bronchus.stl";
 
 const MODEL_ASSETS = [
@@ -28,7 +29,7 @@ const FREE_INSERTION_LEAD_M = 0.002;
 const CONTACT_INSERTION_RATE_MPS = 0.06;
 const CONTACT_INSERTION_LEAD_M = 0.00045;
 const FREE_VELOCITY_DAMPING_PER_S = 12;
-const CONTACT_VELOCITY_DAMPING_PER_S = 42;
+const CONTACT_VELOCITY_DAMPING_PER_S = 24;
 const AIRWAY_LIMIT_NOTICE_MS = 1250;
 
 const MAIN_RENDER_INTERVAL_MS = 1000 / 30;
@@ -41,8 +42,8 @@ const PASSIVE_GUIDE_FRONT_M = 0.5690000348619164;
 const PASSIVE_FOLLOW_WEIGHTS = [.010, .025, .045, .075, .105, .140, .175, .200];
 const TIP_CURVATURE_RAMP = [0, .104, .352, .648, .896, 1];
 const PASSIVE_FOLLOW_RATIO = 0.55;
-const PASSIVE_FOLLOW_STIFFNESS = 18.0;
-const PASSIVE_FOLLOW_DAMPING = 0.35;
+const PASSIVE_FOLLOW_STIFFNESS = 0.58;
+const PASSIVE_FOLLOW_DAMPING = 0.012;
 const PASSIVE_FOLLOW_MAX_TORQUE = 2.5;
 const PASSIVE_FOLLOW_FILTER_S = 0.025;
 const PROXIMAL_WIRE_ANGLES = [0, 120, 240].map(THREE.MathUtils.degToRad);
@@ -110,6 +111,12 @@ let motorSampleDeadline = 0;
 let mainRenderDeadline = 0;
 let tipRenderDeadline = 0;
 let motorHistory = [];
+let guide;
+let guidePaths;
+let showBearing = true;
+let routeSamples;
+let assisted = false;
+const lastTrim = { proximal: new THREE.Vector2(), distal: new THREE.Vector2() };
 let guard;
 let slide;
 let incrementalFeed = false;
@@ -357,7 +364,11 @@ function createAirway(bytes, texture, routes) {
   const select = $("#sim-path");
   function selectPath() {
     stopPreview();
-    airway.select(Number(select.value || 7));
+    const route = Number(select.value || 7);
+    airway.select(route);
+    routeSamples = airway.curve.getSpacedPoints(Math.ceil(airway.curve.getLength() * 1000));
+    if (guide) guide.select(guidePaths[route], airway.surface.matrixWorld);
+    if (assisted) resetSimulation();
     routeLength = Number(select.dataset.length) || airway.curve.getLength() * 1000;
     updateProgress();
     invalidate();
@@ -517,7 +528,7 @@ class CompassControl {
     this.knob.style.top = `${50 + 39 * this.vector.y}%`;
 
     const bend = THREE.MathUtils.radToDeg(0.5 * MAX_BEND_RAD * Math.hypot(this.vector.x, this.vector.y) ** 2);
-    setText(this.angleOutput, `${bend.toFixed(1)} deg`);
+    setText(this.angleOutput, assisted ? `Trim ${Math.round(Math.min(1, magnitude) * 100)}%` : `${bend.toFixed(1)} deg`);
     setText(this.directionOutput, bend < 0.1 ? "CENTER" : `${((THREE.MathUtils.radToDeg(-direction) + 360) % 360).toFixed(0)} deg`);
   }
 }
@@ -685,6 +696,9 @@ function applyControls(elapsed = 0) {
 function resetSimulation() {
   if (!state.ready) return;
   keyboard.clear();
+  if (guard.patch.active.size) guard.restoreWall();
+  lastTrim.proximal.set(0, 0);
+  lastTrim.distal.set(0, 0);
   mujoco.mj_resetDataKeyframe(model, data, 0);
   state.insertionTarget = 0;
   incrementalFeed = false;
@@ -716,18 +730,18 @@ function resetSimulation() {
 
 function initializePassiveGuide() {
   // Measure guide exits at home, including v1's five short transition joints.
-  const names = [
-    ...Array.from({ length: 28 }, (_, index) => 'cable_stiffJ_' + (index + 1)),
-    ...Array.from({ length: 5 }, (_, index) => 'cable_stiffJ_transition_' + index),
-    "cable_stiffJ_last",
-  ];
+  const names = [];
+  for (let id = 0; id < model.njnt; id++) {
+    const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT.value, id);
+    if (name?.startsWith("cable_stiffJ_")) names.push(name);
+  }
   const base = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "slid_base");
   if (base < 0) throw new Error("Missing slider base");
   passiveGuideJoints = names.map(name => {
     const id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT.value, name);
     if (id < 0) throw new Error("Missing guide joint " + name);
     return {
-      qpos: model.jnt_qposadr[id],
+      id, qpos: model.jnt_qposadr[id],
       dof: model.jnt_dofadr[id],
       guideExit: PASSIVE_GUIDE_FRONT_M - (data.xanchor[id * 3] - data.xpos[base * 3]),
       maximumAngle: model.jnt_range[id * 2 + 1],
@@ -736,12 +750,16 @@ function initializePassiveGuide() {
 }
 
 function initializePassiveFollower() {
-  // Eight long links taper into the six short links near the steering section.
-  passiveFollowerJoints = passiveGuideJoints.slice(20).map((joint, index) => ({
-    ...joint,
-    weight: (PASSIVE_FOLLOW_WEIGHTS[index] ?? 0) * PASSIVE_FOLLOW_RATIO,
-    blend: TIP_CURVATURE_RAMP[index - PASSIVE_FOLLOW_WEIGHTS.length],
-  }));
+  // Spread each original span's total curvature over its new links.
+  const upstreamCount = passiveGuideJoints.length - 20 - TIP_CURVATURE_RAMP.length;
+  passiveFollowerJoints = passiveGuideJoints.slice(20).map((joint, index) => {
+    const span = index < 2 ? index : 2 + Math.floor((index - 2) / 5);
+    return {
+      ...joint,
+      weight: (PASSIVE_FOLLOW_WEIGHTS[span] ?? 0) * PASSIVE_FOLLOW_RATIO / (index < 2 ? 1 : 5),
+      blend: TIP_CURVATURE_RAMP[index - upstreamCount],
+    };
+  });
   activeBaseBodyId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "active_tdcr_base");
   proximalEndBodyId = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "seg2_body");
   if (activeBaseBodyId < 0 || proximalEndBodyId < 0) {
@@ -761,19 +779,19 @@ function applyPassiveFollower() {
   );
   filteredActiveRotation.lerp(activeRotation, alpha);
 
-  const upstream = quaternionRotationVector(passiveFollowerJoints[PASSIVE_FOLLOW_WEIGHTS.length - 1].qpos);
+  const upstream = quaternionRotationVector(passiveFollowerJoints[passiveFollowerJoints.length - TIP_CURVATURE_RAMP.length - 1].qpos);
   upstream.x = 0;
   passiveFollowerJoints.forEach(({ qpos, dof, maximumAngle, weight, blend }) => {
     const shortLink = blend !== undefined;
     const desired = shortLink
-      ? upstream.clone().multiplyScalar(1 / 6).lerp(
+      ? upstream.clone().multiplyScalar(5 / 6).lerp(
           filteredActiveRotation.clone().multiplyScalar(.0036111 / .021), blend)
       : filteredActiveRotation.clone().multiplyScalar(weight);
     if (maximumAngle > 0 && desired.length() > maximumAngle) desired.setLength(maximumAngle);
     const current = quaternionRotationVector(qpos);
-    const torque = current.multiplyScalar(shortLink ? -8 : -PASSIVE_FOLLOW_STIFFNESS)
-      .addScaledVector(desired, shortLink ? 11 : PASSIVE_FOLLOW_STIFFNESS);
-    const damping = shortLink ? .1 : PASSIVE_FOLLOW_DAMPING;
+    const torque = current.multiplyScalar(shortLink ? -.42 : -PASSIVE_FOLLOW_STIFFNESS)
+      .addScaledVector(desired, shortLink ? .66 : PASSIVE_FOLLOW_STIFFNESS);
+    const damping = shortLink ? .008 : PASSIVE_FOLLOW_DAMPING;
     torque.x -= damping * qvel[dof];
     torque.y -= damping * qvel[dof + 1];
     torque.z -= damping * qvel[dof + 2];
@@ -917,7 +935,48 @@ function nudgeFeed(change, held = false) {
   incrementalFeed = true;
 }
 
+function setWallYield(enabled) {
+  guide.yielding = enabled;
+  $("#wall-yield").setAttribute("aria-pressed", String(enabled));
+  $("#wall-yield").textContent = enabled ? "Wall: flexible (F)" : "Wall: rigid (F)";
+  if (assisted) {
+    $("#airway-mode-note").innerHTML = enabled
+      ? "<b>Guided kinematics · flexible wall</b><br>Local wall motion up to 0.15 mm. Illustrative only. F resets to rigid."
+      : "<b>Guided kinematics · rigid wall</b><br>Hold ↑ / ↓ to move. Use the dials to trim. F allows up to 0.15 mm of wall motion.";
+  }
+}
+
+function toggleWall() {
+  if (!assisted || previewing) return;
+  setWallYield(!guide.yielding);
+  if (!guide.yielding) resetSimulation();
+  $("#scene-stage").focus({ preventScroll: true });
+}
+
+function toggleGuide() {
+  if (!state.ready || !guide) return;
+  stopPreview();
+  if (!state.lungVisible) setLungEnabled(true);
+  if (state.passiveDebugLocked) {
+    state.passiveDebugLocked = false;
+    updateLockButton();
+  }
+  assisted = !assisted;
+  $("#wall-yield").hidden = !assisted;
+  $("#sim-window").classList.toggle("assisted", assisted);
+  $("#bend-guide").setAttribute("aria-pressed", String(assisted));
+  $("#bend-guide").textContent = assisted ? "Bend assist: on (G)" : "Bend assist: off (G)";
+  $("#toggle-lung").disabled = $("#toggle-passive-lock").disabled = assisted;
+  if (!assisted) $("#airway-mode-note").innerHTML =
+    "<b>Airway contact on</b><br>Steer gently before the fork. Turn or retract if the tip stops.";
+  setWallYield(false);
+  resetSimulation();
+  $("#scene-stage").focus({ preventScroll: true });
+}
+
 function setupControls() {
+  $("#wall-yield").addEventListener("click", toggleWall);
+  $("#bend-guide").addEventListener("click", toggleGuide);
   keyboard = bindKeys($("#sim-window"), {
     enabled: () => state.ready && windowInView,
     proximal: proximalCompass,
@@ -925,6 +984,13 @@ function setupControls() {
     feed: nudgeFeed,
     pause: () => $(previewing ? "#preview-play" : "#pause-sim").click(),
     reset: resetSimulation,
+    guide: toggleGuide,
+    wall: toggleWall,
+    hint() {
+      if (assisted || previewing || !state.lungVisible) return;
+      showBearing = !showBearing;
+      invalidate();
+    },
   });
   $("#scope-zoom").addEventListener("click", () => zoomScope(!$("#sim-window").classList.contains("zoom-scope")));
   document.addEventListener("keydown", event => {
@@ -1012,9 +1078,37 @@ function resizeRenderer(targetRenderer, targetCamera) {
   }
 }
 
+// Project a short look-ahead on the original route through the tip camera.
+// This cue never changes a control or pose. Hide it if the operator has
+// entered a different branch or the reference falls behind the camera.
+function updateBearing(tip) {
+  const ring = $("#look-ahead");
+  ring.hidden = true;
+  if (!showBearing || assisted || !state.lungVisible) return;
+  let closest = 0, best = Infinity;
+  for (let i = 0; i < routeSamples.length; i++) {
+    const d = tip.distanceToSquared(routeSamples[i]);
+    if (d < best) { closest = i; best = d; }
+  }
+  if (best > .012 ** 2 || tip.distanceToSquared(airway.target.position) <= .005 ** 2) return;
+  const aim = routeSamples[Math.min(closest + 12, routeSamples.length - 1)].clone();
+  tipCamera.updateMatrixWorld();
+  aim.applyMatrix4(tipCamera.matrixWorldInverse);
+  if (aim.z >= 0) return;
+  aim.applyMatrix4(tipCamera.projectionMatrix);
+  const radius = Math.hypot(aim.x, aim.y);
+  const scale = Math.max(1, radius / .8);
+  ring.style.left = (50 + 50 * aim.x / scale) + "%";
+  ring.style.top = (50 - 50 * aim.y / scale) + "%";
+  ring.classList.toggle("edge", radius > .8);
+  ring.style.setProperty("--angle", (Math.atan2(-aim.y, aim.x) + Math.PI / 4) + "rad");
+  ring.hidden = false;
+}
+
 function updateTipCamera() {
   if (tipSiteId < 0) return;
   if (previewing) {
+    $("#look-ahead").hidden = true;
     airway.preview(tipCamera, progress);
     return;
   }
@@ -1026,6 +1120,7 @@ function updateTipCamera() {
   tipCamera.position.copy(position).addScaledVector(forward, -.001);
   tipCamera.up.copy(up);
   tipCamera.lookAt(position.clone().addScaledVector(forward, 0.1));
+  updateBearing(position);
   if (optics) {
     const shift = position.addScaledVector(forward, -.003).sub(orbit.target);
     orbit.target.add(shift);
@@ -1082,12 +1177,16 @@ function updateTelemetry(now) {
   setText($("#tip-z"), `${(data.site_xpos[offset + 2] * 1000).toFixed(1)} mm`);
   const distance = new THREE.Vector3().fromArray(data.site_xpos, offset).distanceTo(airway.target.position);
   setText($("#to-target"), state.lungVisible ? (distance * 1000).toFixed(1) + " mm" : "–");
-  const wall = airwayContactMetrics();
-  setText($("#contacts"), String(wall.count));
+  const wall = assisted ? { count: 0 } : airwayContactMetrics();
+  setText($("#contacts"), assisted ? "–" : String(wall.count));
   const limited = state.lungVisible && (now < state.boundaryLimitedUntil || state.feedBlocked);
   const withdrawing = state.insertionTarget < data.qpos[insertionQposAddress] - .00025;
-  $("#boundary-status").classList.toggle("limited", limited);
+  $("#boundary-status").classList.toggle("limited", limited && !(assisted && distance <= .005));
   setText($("#boundary-label"), !state.lungVisible ? "FREE SPACE" : limited ? (withdrawing ? "BACKING OUT" : "WALL LIMIT · TURN OR RETRACT") : data.time < slidingUntil ? "SLIDING" : wall.count ? "WALL CONTACT" : "WALL GUARD ON");
+  if (assisted) {
+    const mode = guide.yielding ? "FLEXIBLE WALL" : "RIGID WALL";
+    setText($("#boundary-label"), (distance <= .005 ? "WITHIN 5 MM" : limited ? "WALL LIMIT" : "GUIDED") + " · " + mode);
+  }
   setText($("#feed-actual"), (Math.max(0, data.qpos[insertionQposAddress]) * 1000).toFixed(1) + " mm");
 }
 
@@ -1319,6 +1418,70 @@ function observeVisibility() {
   syncAnimation();
 }
 
+function useTrim(p, d) {
+  proximalCompass.set(p.x, p.y, true);
+  distalCompass.set(d.x, d.y, true);
+}
+
+function advanceGuide(depth, withdrawing) {
+  let ok = guide.tryStep(data, depth, state.proximal, state.distal);
+  if (!ok && withdrawing) {
+    // Release trim gradually if it is pinning the tip against a branch.
+    // Every retry still has to pass the same swept wall checks.
+    for (const scale of [.75, .5, .25, 0]) {
+      if (!lastTrim.proximal.lengthSq() && !lastTrim.distal.lengthSq()) break;
+      const p = lastTrim.proximal.clone().multiplyScalar(scale);
+      const d = lastTrim.distal.clone().multiplyScalar(scale);
+      if (guide.tryStep(data, depth, p, d)) {
+        useTrim(p, d);
+        ok = true;
+        break;
+      }
+    }
+  }
+  if (ok) {
+    lastTrim.proximal.copy(state.proximal);
+    lastTrim.distal.copy(state.distal);
+  } else {
+    // Discard rejected steering as well as the pose, especially before ↓.
+    useTrim(lastTrim.proximal, lastTrim.distal);
+  }
+  return ok;
+}
+
+function stepGuided(elapsed) {
+  const q = data.qpos;
+  const tip = new THREE.Vector3();
+  let depth = q[insertionQposAddress];
+  const error = state.insertionTarget - depth;
+  const distance = THREE.MathUtils.clamp(error, -.10 * elapsed, .10 * elapsed);
+  // Solve and check the entire shaft at small intervals on both strokes.
+  const steps = Math.max(1, Math.ceil(Math.abs(distance) / .0004));
+  let stopped = false;
+  for (let i = 0; i < steps; i++) {
+    if (distance >= 0 && tip.fromArray(data.site_xpos, 3 * tipSiteId).distanceTo(airway.target.position) <= .0015) {
+      useTrim(lastTrim.proximal, lastTrim.distal);
+      stopped = true;
+      break;
+    }
+    const next = depth + distance / steps;
+    if (!advanceGuide(next, distance < 0)) {
+      stopped = true;
+      break;
+    }
+    depth = next;
+  }
+  data.time += elapsed;
+  state.insertionCommand = depth;
+  data.ctrl[actuatorIds[6]] = depth;
+  state.feedBlocked = stopped;
+  const reached = tip.fromArray(data.site_xpos, 3 * tipSiteId).distanceTo(airway.target.position) <= .005;
+  if (stopped) stopFeedAtPose();
+  state.physicsSleeping = stopped || Math.abs(state.insertionTarget - depth) < 1e-8;
+  setRuntime(reached ? "Within 5 mm" : stopped ? "Wall limit" : "Guided", stopped && !reached ? "" : "ready");
+  invalidate();
+}
+
 function animate(timestamp) {
   frameId = requestAnimationFrame(animate);
   const now = activeTime(timestamp);
@@ -1332,7 +1495,9 @@ function animate(timestamp) {
     updateProgress();
     invalidate();
   }
-  if (!previewing && !state.paused && !state.physicsSleeping) {
+  if (assisted && !previewing && !state.paused && !state.physicsSleeping) {
+    stepGuided(elapsed);
+  } else if (!previewing && !state.paused && !state.physicsSleeping) {
     invalidate();
     const actualInsertion = insertionQposAddress >= 0
       ? data.qpos[insertionQposAddress]
@@ -1426,6 +1591,7 @@ function animate(timestamp) {
   const renderMain = mainDirty && now >= mainRenderDeadline;
   const renderTip = tipDirty && now >= tipRenderDeadline;
   if (renderMain || renderTip) {
+    guard.patch.syncNormals();
     modelView.sync();
     tendonView.sync();
     updateTipCamera();
@@ -1448,11 +1614,11 @@ function animate(timestamp) {
     tipRenderer.render(airway.scope, tipCamera);
   }
   updateTelemetry(now);
-  if (renderMain || (!state.paused && !previewing && !state.physicsSleeping)) drawMotorChart(now);
+  if (!assisted && (renderMain || (!state.paused && !previewing && !state.physicsSleeping))) drawMotorChart(now);
 }
 
 async function loadModel() {
-  const [engine, xml, meshes, texture, routes] = await Promise.all([
+  const [engine, xml, meshes, texture, routes, guides] = await Promise.all([
     loadMujoco(),
     fetch(MODEL_URL).then(response => {
       if (!response.ok) throw new Error("Failed to load robot model");
@@ -1461,7 +1627,9 @@ async function loadModel() {
     loadMeshes([...MODEL_ASSETS, SURFACE], ASSET_VERSION),
     new THREE.TextureLoader().loadAsync("assets/mucosa.png"),
     fetch("assets/routes3d.json").then(response => response.json()),
+    fetch("assets/guide.json?v=46").then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
+  guidePaths = guides;
   mujoco = engine;
   setLoad(72, "Building the robot", "Compiling the model and its airway contact surface");
   const fs = mujoco.FS;
@@ -1521,11 +1689,23 @@ async function initialize() {
     slide = new WallSlide(mujoco, model, guard, passiveFollowerJoints);
     if (!guard.accept(data, true)) throw new Error("The initial scope position intersects the airway.");
     rememberDepth();
+    // An interrupted download of the optional reference must not block manual steering.
+    if (Array.isArray(guidePaths) && guidePaths.length === routes.length && guidePaths.every((points, i) =>
+      Array.isArray(points) && points.length > 2 &&
+      points.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) &&
+      points.at(-1).every((v, axis) => v === routes[i].at(-1)[axis]))) {
+      guide = new BendGuide(mujoco, model, data, insertionQposAddress, tipSiteId, guard, passiveGuideJoints);
+      guide.select(guidePaths[Number($("#sim-path").value || 7)], airway.surface.matrixWorld);
+    } else {
+      $("#bend-guide").disabled = true;
+      $("#bend-guide").textContent = "Bend assist unavailable · reload to retry";
+    }
 
     setLoad(96, "Preparing controls", "Connecting the dual compasses, insertion axis, and tip camera");
     state.ready = true;
     applyControls();
     setLungEnabled(true);
+    guard.patch.syncNormals();
     modelView.sync();
     tendonView.sync();
     updateTipCamera();
