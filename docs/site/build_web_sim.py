@@ -64,7 +64,7 @@ def build_model() -> Path:
     asset = root.find("asset")
     if asset is not None:
         for mesh in list(asset.findall("mesh")):
-            if mesh.get("name") == "visual_mesh":
+            if mesh.get("name") in {"visual_mesh", "lian"}:
                 asset.remove(mesh)
 
     # Use a thick, over-damped shell. The contact time constant is comfortably
@@ -76,6 +76,7 @@ def build_model() -> Path:
     airway_contact = airway.find("contact")
     if airway_contact is None:
         raise RuntimeError("The bronchial collision flex has no contact configuration")
+    airway_contact.attrib.pop("internal", None)  # Removed in MuJoCo 4.
     airway_contact.set("priority", "20")
     airway_contact.set("solref", "0.008 3")
     airway_contact.set("solimp", "0.92 0.995 0.001")

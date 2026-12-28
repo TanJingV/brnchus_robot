@@ -63,7 +63,8 @@
     const selector = $("#path-label");
     const pathName = i => "Path " + String(i + 1).padStart(2, "0") + " of " + paths.length;
     selector.replaceChildren(...paths.map((_, i) => new Option(pathName(i), String(i))));
-    selector.value = "7";
+    const simulation = $("#sim-path");
+    simulation.replaceChildren(...paths.map((_, i) => new Option(pathName(i), String(i))));
     let index = 7;
     function move(step) {
       index = (index + step + paths.length) % paths.length;
@@ -72,7 +73,9 @@
       trace.setAttribute("d", "M" + points.map(point => point.join(",")).join(" "));
       tip.setAttribute("cx", end[0]);
       tip.setAttribute("cy", end[1]);
-      selector.value = String(index);
+      selector.value = simulation.value = String(index);
+      simulation.dataset.length = length;
+      simulation.dispatchEvent(new Event("pathchange"));
       $("#path-length").textContent = length.toFixed(1) + " mm";
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const group = $(".trace");
@@ -80,6 +83,8 @@
         group.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
       }
     }
+    move(0);
+    simulation.addEventListener("change", () => move(Number(simulation.value) - index));
     selector.addEventListener("change", () => move(Number(selector.value) - index));
     $("#path-prev").addEventListener("click", () => move(-1));
     $("#path-next").addEventListener("click", () => move(1));
@@ -102,7 +107,7 @@
     $("#load-panel").hidden = false;
     $("#runtime-state").textContent = "Loading";
     try {
-      await import("./simulator.js?v=30");
+      await import("./simulator.js?v=42");
     } catch (error) {
       $("#load-panel").hidden = true;
       $("#scene-error").hidden = false;

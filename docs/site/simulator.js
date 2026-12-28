@@ -1,17 +1,18 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { STLLoader } from "three/addons/loaders/STLLoader.js";
-import loadMujoco from "./vendor/mujoco_wasm.js";
+import { Airway } from "./airway.js?v=42";
+import { loadMeshes } from "./mesh-pack.js?v=42";
+import loadMujoco from "./vendor/mujoco/mujoco.js";
 
 const $ = (selector) => document.querySelector(selector);
-const ASSET_VERSION = "24";
+const ASSET_VERSION = "42";
 const MODEL_URL = `sim/bronchoscope_web.xml?v=${ASSET_VERSION}`;
-const LUNG_URL = `sim/part/bronchus.stl?v=${ASSET_VERSION}`;
+const SURFACE = "part/bronchus.stl";
+
 const MODEL_ASSETS = [
   "base_link.STL",
   "slid_base.STL",
   "slid_M.STL",
-  "lian.STL",
   "qudong1.STL",
   "qudong2.STL",
   "part/bronchus_collision_solid_nonconvex.stl",
@@ -30,7 +31,6 @@ const AIRWAY_CONTROL_SCALE = 0.78;
 const AIRWAY_LIMIT_NOTICE_MS = 650;
 const MAIN_RENDER_INTERVAL_MS = 1000 / 30;
 const TIP_RENDER_INTERVAL_MS = 1000 / 15;
-const CONTROL_SLEEP_DELAY_MS = 700;
 const FREE_SLEEP_TIMEOUT_MS = 2500;
 const MOTOR_HISTORY_SECONDS = 4;
 const MOTOR_SAMPLE_INTERVAL_MS = 40;
@@ -74,7 +74,15 @@ let model;
 let data;
 let modelView;
 let tendonView;
-let lungGroup;
+let airway;
+let timestep;
+let previewing = false;
+let playing = false;
+let progress = 0;
+let mainDirty = true;
+let tipDirty = true;
+let routeLength;
+let cameraPreset = "airway";
 let scene;
 let camera;
 let tipCamera;
@@ -183,7 +191,9 @@ class MuJoCoGeometryView {
     this.items = [];
     const meshCache = new Map();
     const meshType = mujoco.mjtObj.mjOBJ_MESH.value;
+    const table = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM.value, "front_object_table");
     for (let geomId = 0; geomId < model.ngeom; geomId += 1) {
+      if (geomId === table) continue;
       const rgba = Array.from(model.geom_rgba.slice(geomId * 4, geomId * 4 + 4));
       if (rgba[3] < 0.025 || model.geom_group[geomId] >= 3) continue;
       const size = Array.from(model.geom_size.slice(geomId * 3, geomId * 3 + 3));
@@ -216,14 +226,15 @@ class MuJoCoGeometryView {
   }
 
   sync() {
+  const { geom_xmat, geom_xpos } = data;
     const matrix = new THREE.Matrix4();
     this.items.forEach(({ geomId, holder }) => {
       const p = geomId * 3;
       const r = geomId * 9;
       matrix.set(
-        data.geom_xmat[r], data.geom_xmat[r + 1], data.geom_xmat[r + 2], data.geom_xpos[p],
-        data.geom_xmat[r + 3], data.geom_xmat[r + 4], data.geom_xmat[r + 5], data.geom_xpos[p + 1],
-        data.geom_xmat[r + 6], data.geom_xmat[r + 7], data.geom_xmat[r + 8], data.geom_xpos[p + 2],
+        geom_xmat[r], geom_xmat[r + 1], geom_xmat[r + 2], geom_xpos[p],
+        geom_xmat[r + 3], geom_xmat[r + 4], geom_xmat[r + 5], geom_xpos[p + 1],
+        geom_xmat[r + 6], geom_xmat[r + 7], geom_xmat[r + 8], geom_xpos[p + 2],
         0, 0, 0, 1,
       );
       holder.matrix.copy(matrix);
@@ -252,14 +263,15 @@ class TendonView {
   }
 
   sync() {
+  const { site_xpos } = data;
     this.wires.forEach(({ siteIds, geometry }) => {
       const positions = geometry.attributes.position.array;
       siteIds.forEach((siteId, index) => {
         const source = siteId * 3;
         const target = index * 3;
-        positions[target] = data.site_xpos[source];
-        positions[target + 1] = data.site_xpos[source + 1];
-        positions[target + 2] = data.site_xpos[source + 2];
+        positions[target] = site_xpos[source];
+        positions[target + 1] = site_xpos[source + 1];
+        positions[target + 2] = site_xpos[source + 2];
       });
       geometry.attributes.position.needsUpdate = true;
       geometry.computeBoundingSphere();
@@ -275,7 +287,7 @@ function setupScene() {
   camera = new THREE.PerspectiveCamera(42, 1, 0.0005, 8);
   camera.up.set(0, 0, 1);
   camera.position.set(-0.04, -0.72, 1.28);
-  tipCamera = new THREE.PerspectiveCamera(72, 1, 0.00035, 1.5);
+  tipCamera = new THREE.PerspectiveCamera(70, 1, 0.0001, .75);
   tipCamera.up.set(0, 0, 1);
 
   const compact = window.matchMedia("(pointer: coarse), (max-width: 760px)").matches;
@@ -287,17 +299,19 @@ function setupScene() {
   renderer.toneMappingExposure = 1.15;
 
   tipRenderer = new THREE.WebGLRenderer({ canvas: $("#tip-canvas"), antialias: true, alpha: false });
-  tipRenderer.setPixelRatio(compact ? 1 : pixelRatio);
+  tipRenderer.setPixelRatio(pixelRatio);
   tipRenderer.outputColorSpace = THREE.SRGBColorSpace;
   tipRenderer.toneMapping = THREE.ACESFilmicToneMapping;
   tipRenderer.toneMappingExposure = 1.25;
 
   orbit = new OrbitControls(camera, renderer.domElement);
   orbit.target.set(-0.05, 0.005, 1.075);
+  orbit.addEventListener("start", () => { cameraPreset = null; });
+  orbit.addEventListener("change", () => { mainDirty = true; });
   orbit.enableDamping = true;
   orbit.dampingFactor = 0.08;
   orbit.minDistance = 0.035;
-  orbit.maxDistance = 1.2;
+  orbit.maxDistance = 2.2;
 
   scene.add(new THREE.HemisphereLight(0xb7d8ff, 0x172033, 1.7));
   const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
@@ -307,7 +321,7 @@ function setupScene() {
   rimLight.position.set(0.1, 0.3, 1.1);
   scene.add(rimLight);
 
-  const grid = new THREE.GridHelper(0.8, 32, 0x36506c, 0x263a52);
+  const grid = new THREE.GridHelper(2.4, 96, 0x466282, 0x354f6b);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = 0.985;
   grid.material.transparent = true;
@@ -315,33 +329,97 @@ function setupScene() {
   scene.add(grid);
 }
 
-async function loadLung() {
-  setLoad(68, "Loading airway environment", "Reading the high-resolution bronchial STL");
-  const geometry = await new STLLoader().loadAsync(LUNG_URL, (event) => {
-    if (!event.total) return;
-    const progress = 68 + Math.round((event.loaded / event.total) * 18);
-    $("#load-progress").style.width = `${progress}%`;
-  });
-  geometry.computeVertexNormals();
-  const lung = new THREE.Mesh(
-    geometry,
-    new THREE.MeshPhysicalMaterial({
-      color: 0xd94a5b,
-      roughness: 0.58,
-      transmission: 0.05,
-      transparent: true,
-      opacity: 0.17,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    }),
-  );
-  lung.scale.setScalar(0.001);
-  lung.position.set(0.0072, -0.004, 0);
-  lungGroup = new THREE.Group();
-  lungGroup.position.set(0.3138, 0.015, 1.054);
-  lungGroup.rotation.z = -Math.PI / 2;
-  lungGroup.add(lung);
-  scene.add(lungGroup);
+function invalidate() {
+  mainDirty = tipDirty = true;
+}
+
+function createAirway(bytes, texture, routes) {
+  const id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY.value, "pipe");
+  if (id < 0) throw new Error("Missing airway body");
+  const origin = new THREE.Vector3().fromArray(data.xpos, id * 3);
+  const q = data.xquat;
+  const i = id * 4;
+  const rotation = new THREE.Quaternion(q[i + 1], q[i + 2], q[i + 3], q[i]).normalize();
+  airway = new Airway(scene, bytes, texture, routes, origin, rotation);
+  const select = $("#sim-path");
+  function selectPath() {
+    stopPreview();
+    airway.select(Number(select.value || 7));
+    routeLength = Number(select.dataset.length) || airway.curve.getLength() * 1000;
+    updateProgress();
+    invalidate();
+  }
+  select.addEventListener("pathchange", selectPath);
+  selectPath();
+}
+
+function showOverview(bench = false) {
+  cameraPreset = bench ? "bench" : "airway";
+  setFollow(false);
+  const center = airway.bounds.getCenter(new THREE.Vector3());
+  if (bench) center.set(-.04, .005, 1.035);
+  const canvas = renderer.domElement;
+  const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+  const distance = bench ? Math.min(2.2, 1.54 / aspect + .12) : Math.max(.345, .45 / aspect);
+  camera.up.set(0, 0, 1);
+  orbit.target.copy(center);
+  camera.position.set(-.16, -.74, .82).normalize().multiplyScalar(distance).add(center);
+  orbit.update();
+  invalidate();
+}
+
+function setFollow(enabled) {
+  state.followTip = enabled;
+  $("#focus-tip").textContent = enabled ? "Stop following" : "Follow tip";
+  $("#focus-tip").classList.toggle("active", enabled);
+  $("#focus-tip").setAttribute("aria-pressed", String(enabled));
+}
+
+function updateProgress() {
+  const label = (routeLength * (previewing ? progress : 1)).toFixed(1) + " mm";
+  setText($("#preview-value"), label);
+  $("#preview-position").value = Math.round(progress * 1000);
+  $("#preview-position").setAttribute("aria-valuetext", (progress * routeLength).toFixed(1) + " mm along path");
+  setText($("#preview-play"), playing ? "Pause path" : previewing ? (progress >= 1 ? "Replay" : "Play path") : "Preview path");
+}
+
+function startPreview(play) {
+  if (!state.lungVisible) return;
+  if (play && progress >= 1) progress = 0;
+  playing = play;
+  if (!previewing) {
+    previewing = true;
+    airway.cursor.visible = true;
+    $("#preview-end").disabled = false;
+    $("#scope-title").textContent = "PATH CAMERA";
+    $("#pause-sim").disabled = true;
+    $("#pause-sim").textContent = "Robot held";
+    setRuntime("Camera preview");
+    showOverview();
+  }
+  updateProgress();
+  invalidate();
+}
+
+function stopPreview() {
+  if (!previewing) return;
+  playing = previewing = false;
+  progress = 0;
+  airway.cursor.visible = false;
+  $("#preview-end").disabled = true;
+  $("#scope-title").textContent = "TIP CAMERA";
+  $("#pause-sim").disabled = false;
+  $("#pause-sim").textContent = state.paused ? "Resume simulation" : "Pause simulation";
+  setRuntime(state.paused ? "Paused" : state.physicsSleeping ? "Settled" : "Running live", state.paused ? "" : "ready");
+  updateProgress();
+  invalidate();
+}
+
+function zoomScope(zoom) {
+  $("#sim-window").classList.toggle("zoom-scope", zoom);
+  $("#scope-zoom").setAttribute("aria-expanded", String(zoom));
+  $("#scope-zoom").setAttribute("aria-label", (zoom ? "Shrink" : "Enlarge") + " endoscopic view");
+  invalidate();
 }
 
 class CompassControl {
@@ -424,6 +502,8 @@ const proximalCompass = new CompassControl("#proximal-pad", "proximal", "#proxim
 const distalCompass = new CompassControl("#distal-pad", "distal", "#distal-angle", "#distal-direction");
 
 function wakePhysics() {
+  stopPreview();
+  invalidate();
   state.physicsSleeping = false;
   state.lastControlChange = activeTime();
   if (state.ready && !state.paused) setRuntime("Running live", "ready");
@@ -530,10 +610,11 @@ function bodyRelativeRotationVector(firstBodyId, secondBodyId) {
 }
 
 function quaternionRotationVector(qposAddress) {
-  let w = data.qpos[qposAddress];
-  let x = data.qpos[qposAddress + 1];
-  let y = data.qpos[qposAddress + 2];
-  let z = data.qpos[qposAddress + 3];
+  const { qpos } = data;
+  let w = qpos[qposAddress];
+  let x = qpos[qposAddress + 1];
+  let y = qpos[qposAddress + 2];
+  let z = qpos[qposAddress + 3];
   if (w < 0) {
     w = -w;
     x = -x;
@@ -588,7 +669,7 @@ function resetSimulation() {
   enforcePassiveBaseGuide();
   mujoco.mj_forward(model, data);
   updateTipCamera();
-  focusMainCameraOnTip();
+  showOverview(!state.lungVisible);
 }
 
 function initializePassiveGuide() {
@@ -631,10 +712,11 @@ function initializePassiveFollower() {
 
 function applyPassiveFollower() {
   if (state.passiveDebugLocked) return;
+  const { qvel, qfrc_applied } = data;
   const activeRotation = bodyRelativeRotationVector(activeBaseBodyId, proximalEndBodyId);
   activeRotation.x = 0;
   const alpha = THREE.MathUtils.clamp(
-    model.opt.timestep / (PASSIVE_FOLLOW_FILTER_S + model.opt.timestep),
+    timestep / (PASSIVE_FOLLOW_FILTER_S + timestep),
     0,
     1,
   );
@@ -645,37 +727,44 @@ function applyPassiveFollower() {
     if (maximumAngle > 0 && desired.length() > maximumAngle) desired.setLength(maximumAngle);
     const current = quaternionRotationVector(qpos);
     const torque = desired.sub(current).multiplyScalar(PASSIVE_FOLLOW_STIFFNESS);
-    torque.x -= PASSIVE_FOLLOW_DAMPING * data.qvel[dof];
-    torque.y -= PASSIVE_FOLLOW_DAMPING * data.qvel[dof + 1];
-    torque.z -= PASSIVE_FOLLOW_DAMPING * data.qvel[dof + 2];
+    torque.x -= PASSIVE_FOLLOW_DAMPING * qvel[dof];
+    torque.y -= PASSIVE_FOLLOW_DAMPING * qvel[dof + 1];
+    torque.z -= PASSIVE_FOLLOW_DAMPING * qvel[dof + 2];
     if (torque.length() > PASSIVE_FOLLOW_MAX_TORQUE) torque.setLength(PASSIVE_FOLLOW_MAX_TORQUE);
-    data.qfrc_applied[dof] += torque.x;
-    data.qfrc_applied[dof + 1] += torque.y;
-    data.qfrc_applied[dof + 2] += torque.z;
+    qfrc_applied[dof] += torque.x;
+    qfrc_applied[dof + 1] += torque.y;
+    qfrc_applied[dof + 2] += torque.z;
   });
 }
 
 function enforcePassiveBaseGuide() {
   if (insertionQposAddress < 0) return;
-  const insertion = data.qpos[insertionQposAddress];
-  passiveGuideJoints.forEach(({ qpos, dof, offset }) => {
+  const { qpos, qvel, qacc, qacc_warmstart, qfrc_applied } = data;
+  const insertion = qpos[insertionQposAddress];
+  passiveGuideJoints.forEach(({ qpos: address, dof, offset }) => {
     if (!state.passiveDebugLocked && offset + insertion > PASSIVE_GUIDE_FRONT_M) return;
-    data.qpos[qpos] = 1;
-    data.qpos[qpos + 1] = 0;
-    data.qpos[qpos + 2] = 0;
-    data.qpos[qpos + 3] = 0;
+    qpos[address] = 1;
+    qpos[address + 1] = 0;
+    qpos[address + 2] = 0;
+    qpos[address + 3] = 0;
     for (let axis = 0; axis < 3; axis += 1) {
-      data.qvel[dof + axis] = 0;
-      data.qacc[dof + axis] = 0;
-      data.qacc_warmstart[dof + axis] = 0;
-      data.qfrc_applied[dof + axis] = 0;
+      qvel[dof + axis] = 0;
+      qacc[dof + axis] = 0;
+      qacc_warmstart[dof + axis] = 0;
+      qfrc_applied[dof + axis] = 0;
     }
   });
 }
 
 function setLungEnabled(enabled) {
   state.lungVisible = enabled;
-  lungGroup.visible = enabled;
+  airway.visible = enabled;
+  $(".path-tools").inert = !enabled;
+  $("#view-airway").disabled = !enabled;
+  $("#scope-zoom").disabled = !enabled;
+  if (!enabled) zoomScope(false);
+  $("#scope-title").textContent = enabled ? "TIP CAMERA" : "AIRWAY OFF";
+  invalidate();
   if (lungFlexId >= 0 && lungCollisionMasks) {
     model.flex_contype[lungFlexId] = enabled ? lungCollisionMasks.contype : 0;
     model.flex_conaffinity[lungFlexId] = enabled ? lungCollisionMasks.conaffinity : 0;
@@ -723,11 +812,35 @@ function handleCameraKey(event) {
       return;
   }
   event.preventDefault();
+  cameraPreset = null;
   camera.position.copy(orbit.target).add(offset);
   orbit.update();
 }
 
 function setupControls() {
+  $("#scope-zoom").addEventListener("click", () => zoomScope(!$("#sim-window").classList.contains("zoom-scope")));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !$("dialog[open]")) zoomScope(false);
+  });
+  $("#view-airway").addEventListener("click", () => showOverview());
+  $("#view-bench").addEventListener("click", () => showOverview(true));
+  $("#view-tip").addEventListener("click", focusMainCameraOnTip);
+  $("#preview-play").addEventListener("click", () => startPreview(!playing));
+  $("#preview-end").addEventListener("click", () => {
+    stopPreview();
+    $("#preview-play").focus({ preventScroll: true });
+  });
+  $("#preview-position").addEventListener("input", event => {
+    progress = Number(event.target.value) / 1000;
+    startPreview(false);
+  });
+  for (const [selector, change] of [["#retract", -1], ["#advance", 1]]) {
+    $(selector).addEventListener("click", () => {
+      const slider = $("#insertion");
+      slider.value = Number(slider.value) + change;
+      slider.dispatchEvent(new Event("input"));
+    });
+  }
   $("#scene-stage").addEventListener("keydown", handleCameraKey);
   $("#insertion").addEventListener("input", (event) => {
     wakePhysics();
@@ -746,6 +859,7 @@ function setupControls() {
   $("#toggle-lung").addEventListener("click", () => {
     wakePhysics();
     setLungEnabled(!state.lungVisible);
+    showOverview(!state.lungVisible);
   });
   $("#toggle-passive-lock").addEventListener("click", () => {
     wakePhysics();
@@ -757,13 +871,12 @@ function setupControls() {
     $("#toggle-passive-lock").classList.toggle("active", state.passiveDebugLocked);
     $("#toggle-passive-lock").setAttribute("aria-pressed", String(state.passiveDebugLocked));
   });
-  $("#focus-tip").setAttribute("aria-pressed", String(state.followTip));
   $("#focus-tip").addEventListener("click", () => {
-    state.followTip = !state.followTip;
-    $("#focus-tip").textContent = state.followTip ? "Stop following" : "Follow tip";
-    $("#focus-tip").classList.toggle("active", state.followTip);
-    $("#focus-tip").setAttribute("aria-pressed", String(state.followTip));
+    stopPreview();
+    if (!state.followTip) focusMainCameraOnTip();
+    setFollow(!state.followTip);
   });
+
   $("#retry-sim").addEventListener("click", () => {
     if (location.hash !== "#simulation") history.replaceState(history.state, "", "#simulation");
     location.reload();
@@ -787,12 +900,16 @@ function resizeRenderer(targetRenderer, targetCamera) {
 
 function updateTipCamera() {
   if (tipSiteId < 0) return;
+  if (previewing) {
+    airway.preview(tipCamera, progress);
+    return;
+  }
   const p = tipSiteId * 3;
   const r = tipSiteId * 9;
   const position = new THREE.Vector3(data.site_xpos[p], data.site_xpos[p + 1], data.site_xpos[p + 2]);
   const forward = new THREE.Vector3(data.site_xmat[r], data.site_xmat[r + 3], data.site_xmat[r + 6]).normalize();
   const up = new THREE.Vector3(data.site_xmat[r + 2], data.site_xmat[r + 5], data.site_xmat[r + 8]).normalize();
-  tipCamera.position.copy(position).addScaledVector(forward, 0.00035);
+  tipCamera.position.copy(position).addScaledVector(forward, -.001);
   tipCamera.up.copy(up);
   tipCamera.lookAt(position.clone().addScaledVector(forward, 0.1));
   if (state.followTip) {
@@ -801,6 +918,9 @@ function updateTipCamera() {
 }
 
 function focusMainCameraOnTip() {
+  cameraPreset = null;
+  stopPreview();
+  invalidate();
   if (tipSiteId < 0 || interfaceSiteId < 0) return;
   const tipOffset = tipSiteId * 3;
   const interfaceOffset = interfaceSiteId * 3;
@@ -836,30 +956,32 @@ function updateTelemetry(now) {
   setText($("#tip-x"), `${(data.site_xpos[offset] * 1000).toFixed(1)} mm`);
   setText($("#tip-y"), `${(data.site_xpos[offset + 1] * 1000).toFixed(1)} mm`);
   setText($("#tip-z"), `${(data.site_xpos[offset + 2] * 1000).toFixed(1)} mm`);
+  const distance = new THREE.Vector3().fromArray(data.site_xpos, offset).distanceTo(airway.target.position);
+  setText($("#to-target"), state.lungVisible ? (distance * 1000).toFixed(1) + " mm" : "–");
   setText($("#contacts"), String(data.ncon));
 }
 
-function contactBufferView(buffer) {
-  if (!buffer) return null;
-  return typeof buffer.GetView === "function" ? buffer.GetView() : buffer;
-}
-
 function airwayContactMetrics() {
-  if (!state.lungVisible || lungFlexId < 0 || !data.contact) {
-    return { count: 0, penetration: 0 };
-  }
   let count = 0;
   let penetration = 0;
-  const available = typeof data.contact.size === "function" ? data.contact.size() : data.ncon;
-  const contactCount = Math.min(data.ncon, available);
-  for (let index = 0; index < contactCount; index += 1) {
-    const contact = data.contact.get(index);
-    if (!contact) continue;
-    const flex = contactBufferView(contact.flex);
-    if (!flex || (Number(flex[0]) !== lungFlexId && Number(flex[1]) !== lungFlexId)) continue;
-    count += 1;
-    const distance = Number(contact.dist);
-    if (Number.isFinite(distance)) penetration = Math.max(penetration, -distance);
+  if (!state.lungVisible || lungFlexId < 0 || !data.ncon) return { count, penetration };
+  // Both the contact snapshot and each element are owned Embind handles.
+  const contacts = data.contact;
+  try {
+    const n = Math.min(data.ncon, contacts.size());
+    for (let i = 0; i < n; i++) {
+      const contact = contacts.get(i);
+      try {
+        const flex = contact.flex;
+        if (flex[0] !== lungFlexId && flex[1] !== lungFlexId) continue;
+        count++;
+        penetration = Math.max(penetration, -contact.dist);
+      } finally {
+        contact.delete();
+      }
+    }
+  } finally {
+    contacts.delete();
   }
   return { count, penetration };
 }
@@ -1002,12 +1124,21 @@ function syncAnimation() {
     inactiveDuration += now - suspendedAt;
     suspendedAt = null;
   }
+  invalidate();
   lastFrame = activeTime(now);
   mainRenderDeadline = tipRenderDeadline = telemetryDeadline = 0;
   frameId = requestAnimationFrame(animate);
 }
 
 function observeVisibility() {
+  const resize = new ResizeObserver(entries => {
+    if (cameraPreset && entries.some(entry => entry.target === renderer.domElement)) {
+      showOverview(cameraPreset === "bench");
+    }
+    invalidate();
+  });
+  resize.observe(renderer.domElement);
+  resize.observe(tipRenderer.domElement);
   document.addEventListener("visibilitychange", syncAnimation);
   const dialogs = new MutationObserver(syncAnimation);
   document.querySelectorAll("dialog").forEach((dialog) => {
@@ -1027,8 +1158,16 @@ function animate(timestamp) {
   frameId = requestAnimationFrame(animate);
   const now = activeTime(timestamp);
   const elapsed = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
+  const delta = Math.min(.15, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
-  if (!state.paused && !state.physicsSleeping) {
+  if (playing) {
+    progress = Math.min(1, progress + delta * .018 / airway.curve.getLength());
+    if (progress >= 1) playing = false;
+    updateProgress();
+    invalidate();
+  }
+  if (!previewing && !state.paused && !state.physicsSleeping) {
+    invalidate();
     const actualInsertion = insertionQposAddress >= 0
       ? data.qpos[insertionQposAddress]
       : state.insertionCommand;
@@ -1054,7 +1193,7 @@ function animate(timestamp) {
     );
     applyControls();
 
-    const steps = Math.max(1, Math.min(24, Math.round(elapsed / model.opt.timestep)));
+    const steps = Math.max(1, Math.min(24, Math.round(elapsed / timestep)));
     let contactedDuringStep = inAirwayContact;
     let boundaryLimited = false;
     stepQposSnapshot.set(data.qpos);
@@ -1111,10 +1250,11 @@ function animate(timestamp) {
       ? CONTACT_VELOCITY_DAMPING_PER_S
       : FREE_VELOCITY_DAMPING_PER_S;
     const damping = Math.exp(-dampingRate * elapsed);
-    for (let index = 0; index < data.qvel.length; index += 1) {
+    const velocities = data.qvel;
+    for (let index = 0; index < velocities.length; index += 1) {
       if (index !== insertionDofAddress || contactedDuringStep) {
-        data.qvel[index] *= damping;
-        if (Math.abs(data.qvel[index]) < 1e-6) data.qvel[index] = 0;
+        velocities[index] *= damping;
+        if (Math.abs(velocities[index]) < 1e-6) velocities[index] = 0;
       }
     }
     if (contactedDuringStep) data.qacc_warmstart.fill(0);
@@ -1125,7 +1265,6 @@ function animate(timestamp) {
     const controlQuietFor = now - state.lastControlChange;
     const insertionSettled = Math.abs(state.insertionTarget - actualAfterStep) < 0.0005;
     if (insertionSettled
-      && controlQuietFor >= CONTROL_SLEEP_DELAY_MS
       && controlQuietFor >= FREE_SLEEP_TIMEOUT_MS) {
       sleepPhysics(actualAfterStep);
     } else if (boundaryLimited || now < state.boundaryLimitedUntil) {
@@ -1136,53 +1275,68 @@ function animate(timestamp) {
       setRuntime("Running live", "ready");
     }
   }
-  const renderMain = now >= mainRenderDeadline;
-  const renderTip = now >= tipRenderDeadline;
+  const renderMain = mainDirty && now >= mainRenderDeadline;
+  const renderTip = tipDirty && now >= tipRenderDeadline;
   if (renderMain || renderTip) {
     modelView.sync();
     tendonView.sync();
     updateTipCamera();
   }
   if (renderMain) {
+    mainDirty = false;
     mainRenderDeadline = now + MAIN_RENDER_INTERVAL_MS;
     orbit.update();
     resizeRenderer(renderer, camera);
     renderer.render(scene, camera);
   }
   if (renderTip) {
+    tipDirty = false;
     tipRenderDeadline = now + TIP_RENDER_INTERVAL_MS;
     resizeRenderer(tipRenderer, tipCamera);
-    tipRenderer.render(scene, tipCamera);
+    tipRenderer.render(airway.scope, tipCamera);
   }
   updateTelemetry(now);
-  drawMotorChart(now);
+  if (renderMain || (!state.paused && !previewing && !state.physicsSleeping)) drawMotorChart(now);
 }
 
-async function stageModelFiles() {
-  try { mujoco.FS.mkdir("/working"); } catch (error) { /* Directory already exists. */ }
-  try { mujoco.FS.mkdir("/working/part"); } catch (error) { /* Directory already exists. */ }
-  const files = [
-    { path: "bronchoscope_web.xml", url: MODEL_URL },
-    ...MODEL_ASSETS.map((path) => ({ path, url: `sim/${path}?v=${ASSET_VERSION}` })),
-  ];
-  await Promise.all(files.map(async ({ path, url }) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Failed to download ${path} (HTTP ${response.status})`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    mujoco.FS.writeFile(`/working/${path}`, bytes);
-  }));
+async function loadModel() {
+  const [engine, xml, meshes, texture, routes] = await Promise.all([
+    loadMujoco(),
+    fetch(MODEL_URL).then(response => {
+      if (!response.ok) throw new Error("Failed to load robot model");
+      return response.text();
+    }),
+    loadMeshes([...MODEL_ASSETS, SURFACE], ASSET_VERSION),
+    new THREE.TextureLoader().loadAsync("assets/mucosa.png"),
+    fetch("assets/routes3d.json").then(response => response.json()),
+  ]);
+  mujoco = engine;
+  setLoad(72, "Building the robot", "Compiling the model and its airway contact surface");
+  const fs = mujoco.FS;
+  fs.mkdir("/working");
+  fs.mkdir("/working/part");
+  const xmlPath = "/working/bronchoscope_web.xml";
+  fs.writeFile(xmlPath, xml);
+  for (const path of MODEL_ASSETS) fs.writeFile("/working/" + path, meshes.get(path));
+  try {
+    model = mujoco.MjModel.from_xml_path(xmlPath);
+  } finally {
+    fs.unlink(xmlPath);
+    for (const path of MODEL_ASSETS) fs.unlink("/working/" + path);
+  }
+  const opt = model.opt;
+  timestep = opt.timestep;
+  opt.delete();
+  return { surface: meshes.get(SURFACE), texture, routes };
 }
 
 async function initialize() {
   try {
     setControlsEnabled(false);
     setupScene();
-    setLoad(12, "Loading physics engine", "Initializing MuJoCo WebAssembly");
-    mujoco = await loadMujoco();
+    setLoad(22, "Loading MuJoCo 4.2", "Downloading the robot, airway mesh and endoscopic texture");
+    const { surface, texture, routes } = await loadModel();
 
-    setLoad(43, "Loading the complete robot", "Staging the base, insertion mechanism, passive conduit, active segments, and airway collision model");
-    await stageModelFiles();
-    model = mujoco.MjModel.loadFromXML("/working/bronchoscope_web.xml");
     data = new mujoco.MjData(model);
     stepQposSnapshot = new Float64Array(model.nq);
     stepQvelSnapshot = new Float64Array(model.nv);
@@ -1216,16 +1370,16 @@ async function initialize() {
 
     modelView = new MuJoCoGeometryView(scene);
     tendonView = new TendonView(scene);
-    await loadLung();
+    createAirway(surface, texture, routes);
 
     setLoad(96, "Preparing controls", "Connecting the dual compasses, insertion axis, and tip camera");
     state.ready = true;
     applyControls();
-    setLungEnabled(false);
+    setLungEnabled(true);
     modelView.sync();
     tendonView.sync();
     updateTipCamera();
-    focusMainCameraOnTip();
+    showOverview();
 
     setControlsEnabled(true);
     $("#load-panel").hidden = true;
@@ -1236,6 +1390,8 @@ async function initialize() {
   } catch (error) {
     console.error(error);
     state.ready = false;
+    data?.delete();
+    model?.delete();
     setControlsEnabled(false);
     $("#load-panel").hidden = true;
     $("#load-panel").style.display = "none";
