@@ -1,0 +1,118 @@
+import * as THREE from "three";
+
+// MuJoCo resolves contact with a simplified flex. Independently check the
+// rendered surface, including the wider couplers and unmasked shaft joints.
+const CELL = .004;
+const SLICE = .0015;
+const STRIDE = .0006;
+const MAX_JUMP = .006;
+const gridKey = (x, y, z) => x + 256 * y + 65536 * z;
+const cell = v => Math.floor(v / CELL);
+
+class SurfaceGrid {
+  constructor(surface) {
+    const geometry = surface.geometry;
+    this.vertices = geometry.attributes.position.clone().applyMatrix4(surface.matrixWorld);
+    this.indices = geometry.index.array;
+    this.cells = new Map();
+    this.triangle = new THREE.Triangle();
+    this.nearest = new THREE.Vector3();
+    const bounds = new THREE.Box3();
+    for (let i = 0; i < this.indices.length; i += 3) {
+      const { a, b, c } = this.readTriangle(i);
+      bounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+      for (let x = cell(bounds.min.x); x <= cell(bounds.max.x); x++) {
+        for (let y = cell(bounds.min.y); y <= cell(bounds.max.y); y++) {
+          for (let z = cell(bounds.min.z); z <= cell(bounds.max.z); z++) {
+            const key = gridKey(x, y, z);
+            if (!this.cells.has(key)) this.cells.set(key, []);
+            this.cells.get(key).push(i);
+          }
+        }
+      }
+    }
+  }
+
+  readTriangle(i) {
+    const { triangle, vertices, indices } = this;
+    triangle.a.fromBufferAttribute(vertices, indices[i]);
+    triangle.b.fromBufferAttribute(vertices, indices[i + 1]);
+    triangle.c.fromBufferAttribute(vertices, indices[i + 2]);
+    return triangle;
+  }
+
+  // Distance capped at one cell, so the 27 adjacent cells suffice.
+  clearance(point, radius) {
+    const x = cell(point.x), y = cell(point.y), z = cell(point.z);
+    let distance2 = CELL * CELL;
+    for (let i = x - 1; i <= x + 1; i++) {
+      for (let j = y - 1; j <= y + 1; j++) {
+        for (let k = z - 1; k <= z + 1; k++) {
+          const faces = this.cells.get(gridKey(i, j, k));
+          if (!faces) continue;
+          for (const face of faces) {
+            this.readTriangle(face).closestPointToPoint(point, this.nearest);
+            distance2 = Math.min(distance2, this.nearest.distanceToSquared(point));
+            if (distance2 <= radius * radius) return 0;
+          }
+        }
+      }
+    }
+    return Math.sqrt(distance2) - radius;
+  }
+}
+
+export class WallGuard {
+  constructor(airway, model, mujoco) {
+    this.surface = new SurfaceGrid(airway.surface);
+    this.bounds = airway.bounds.clone().expandByScalar(CELL);
+    this.samples = [];
+    this.point = new THREE.Vector3();
+    const types = model.geom_type, sizes = model.geom_size;
+    for (let id = 0; id < model.ngeom; id++) {
+      if (types[id] !== 5) continue; // mjGEOM_CYLINDER
+      const name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM.value, id);
+      if (!/^(cable_stiffG\d+|base_disk|section_[12]_element_\d+|inter_section_rigid|distal_tip_rigid)$/.test(name)) continue;
+      const radius = sizes[3 * id], half = sizes[3 * id + 1];
+      const count = Math.ceil(2 * half / SLICE);
+      // Bound each cylinder slice by a sphere. Additional padding covers the
+      // swept volume between successive checks along a linear displacement.
+      const envelope = Math.hypot(radius, half / count, STRIDE / 2);
+      if (envelope >= CELL) {
+        throw new Error("Unsupported scope diameter");
+      }
+      for (let i = 0; i < count; i++) {
+        this.samples.push({
+          id, offset: half * ((2 * i + 1) / count - 1), radius: envelope,
+          last: new THREE.Vector3(), next: new THREE.Vector3(),
+          anchor: new THREE.Vector3(), clearance: 0,
+        });
+      }
+    }
+  }
+
+  // Called after forward kinematics, before accepting each 2 ms step. Never
+  // advance the reference points on a rejected step, even for retraction.
+  accept(data, home = false) {
+    const pos = data.geom_xpos, mat = data.geom_xmat;
+    for (const sample of this.samples) {
+      const { id, offset, radius, last, next, anchor } = sample;
+      const p = 3 * id, r = 9 * id;
+      next.set(pos[p] + offset * mat[r + 2], pos[p + 1] + offset * mat[r + 5], pos[p + 2] + offset * mat[r + 8]);
+      const travel2 = home ? 0 : last.distanceToSquared(next);
+      if (!Number.isFinite(travel2) || travel2 > MAX_JUMP * MAX_JUMP) return false;
+      if (!this.bounds.containsPoint(next) && (home || !this.bounds.containsPoint(last)) && travel2 < STRIDE * STRIDE) continue;
+      const steps = travel2 <= STRIDE * STRIDE ? 1 : Math.ceil(Math.sqrt(travel2) / STRIDE);
+      for (let step = 1; step <= steps; step++) {
+        const point = step === steps ? next : this.point.lerpVectors(last, next, step / steps);
+        // A point moving less than its last measured clearance remains safe.
+        if (anchor.distanceToSquared(point) < sample.clearance ** 2) continue;
+        sample.clearance = this.surface.clearance(point, radius);
+        if (!sample.clearance) return false;
+        anchor.copy(point);
+      }
+    }
+    for (const sample of this.samples) sample.last.copy(sample.next);
+    return true;
+  }
+}

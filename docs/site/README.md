@@ -13,11 +13,19 @@ Use HTTP or HTTPS so the browser can load ES modules, JSON, mesh files and WebAs
 ## Exploring the project
 
 - Select one of 65 projected paths on the overview, or step between paths with the arrows. The lengths refer to the original three-dimensional centerlines. The simplified projections in `assets/paths.json` share the view of `assets/airway.webp`, rendered from `sim/part/bronchus.stl`. The overview and 3D path selectors stay in sync. The centerlines in `assets/routes3d.json` are the 65 paths in their original order, in airway-local millimetres. The viewer transforms them with the simulated pipe pose and mesh offset.
-- Choose a recording to stream it. The video player has native controls, previous and next buttons, and Escape to close. The figures can be opened and enlarged to full resolution.
+- Choose any of the seven experiment recordings to stream it. The video player has native controls, previous and next buttons, and Escape to close. The figures can be opened and enlarged to full resolution.
 - Opening `#simulation` or choosing **Launch simulator** loads the engine and models. The demo needs WebGL 2 and downloads about 20 MB with stream decompression on first launch. It suspends when out of view, in a background tab, or behind a dialog. A manual pause persists when the view returns.
 - Drag a compass or use its arrow keys. Hold Shift for smaller steps and press Space or Home to center. Move the insertion slider to advance or retract. Focus the 3D scene to use arrows for orbit, plus and minus for zoom, or Home to restore the tip view. The airway starts visible, with contact enabled. Its toggle controls both the surface and collision boundary.
 - Preview path moves a virtual camera along a smoothed centerline. The robot is held still. Scrub through the path, switch to the tip view or resume steering. The distance to the target is the straight-line tip-to-endpoint distance. Previewing a path does not demonstrate that the robot can traverse it.
 - The browser runs a manually controlled MuJoCo scene. Research figures and recorded experiments are separate. The paper's adaptation and path summaries include simulated data.
+
+## Manual steering and contact
+
+Focus the 3D scene. Use WASD for the proximal dial, IJKL for the distal dial, Q to retract, and E to advance. Hold Shift for finer steps. C centers both dials, P pauses or resumes the current mode, and R resets the model. The arrow keys still operate the selected dial or camera. Keys release on focus loss.
+
+The slider shows the requested feed alongside the measured feed. MuJoCo handles contact against the simplified flex surface. The browser also checks the positions of 59 visible shaft, joint and tip cylinders against the detailed airway mesh at every 2 ms physics step. Each cylinder is covered by overlapping spheres. A spatial grid and cached clearances limit the number of triangle queries.
+
+When a motion would cross the wall, the demo rejects that step and reduces tendon drive. If withdrawal is blocked, the viewer can return to a previously checked, shallower insertion pose. Press Q to back out, steer and press E to try again. Turning the airway off is a free-space exercise. Turning it back on restores the previous airway pose. These safeguards assist exploration and do not establish physical reachability or measure tissue deformation.
 
 ## Runtime assets
 

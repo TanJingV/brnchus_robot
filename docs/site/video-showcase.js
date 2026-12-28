@@ -29,6 +29,7 @@
     const target = (scrollTarget ?? first) + step;
     scrollTarget = target < 0 ? last : target > last ? 0 : target;
     strip.scrollTo({ left: scrollTarget * stride });
+    updateCounter();
   }
   strip.addEventListener("scroll", updateCounter, { passive: true });
   strip.addEventListener("scrollend", () => { scrollTarget = null; });

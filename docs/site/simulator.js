@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { bindKeys } from "./keyboard.js?v=43";
+import { WallGuard } from "./wall-guard.js?v=43";
 import { Airway } from "./airway.js?v=42";
 import { loadMeshes } from "./mesh-pack.js?v=42";
 import loadMujoco from "./vendor/mujoco/mujoco.js";
@@ -21,14 +23,13 @@ const MAX_BEND_RAD = THREE.MathUtils.degToRad(160);
 const TENDON_RADIUS = 0.00154;
 const INSERTION_LIMIT_M = 0.577;
 const INSERTION_RATE_MPS = 0.20;
-const FREE_INSERTION_LEAD_M = 0.008;
+const FREE_INSERTION_LEAD_M = 0.002;
 const CONTACT_INSERTION_RATE_MPS = 0.06;
-const CONTACT_INSERTION_LEAD_M = 0.0002;
+const CONTACT_INSERTION_LEAD_M = 0.00045;
 const FREE_VELOCITY_DAMPING_PER_S = 12;
 const CONTACT_VELOCITY_DAMPING_PER_S = 42;
-const AIRWAY_PENETRATION_LIMIT_M = 0.00004;
-const AIRWAY_CONTROL_SCALE = 0.78;
-const AIRWAY_LIMIT_NOTICE_MS = 650;
+const AIRWAY_LIMIT_NOTICE_MS = 1250;
+
 const MAIN_RENDER_INTERVAL_MS = 1000 / 30;
 const TIP_RENDER_INTERVAL_MS = 1000 / 15;
 const FREE_SLEEP_TIMEOUT_MS = 2500;
@@ -65,7 +66,8 @@ const state = {
   passiveDebugLocked: false,
   physicsSleeping: false,
   lastControlChange: 0,
-  lastControlSource: null,
+  steeringScale: 1,
+  feedBlocked: false,
   boundaryLimitedUntil: 0,
 };
 
@@ -113,9 +115,20 @@ let motorSampleDeadline = 0;
 let mainRenderDeadline = 0;
 let tipRenderDeadline = 0;
 let motorHistory = [];
-let nonAirwayContactBaseline = 0;
+let guard;
+let keyboard;
+let airwayPose;
 let stepQposSnapshot;
-let stepQvelSnapshot;
+const stepRotation = new THREE.Vector3();
+const drivenProximal = new THREE.Vector2();
+const drivenDistal = new THREE.Vector2();
+// Sparse, previously verified insertion poses for recovering from a jammed
+// bend. At most one pose per 0.5 mm of feed (~1.6 MB for the whole stroke).
+const retreat = [];
+const RETREAT_SPACING = .0005;
+let trail;
+let trailIndex = 0;
+let trailSize = 0;
 
 function setLoad(percent, title, detail) {
   $("#load-progress").style.width = `${percent}%`;
@@ -482,7 +495,7 @@ class CompassControl {
   set(x, y, fromBoundaryLimiter = false) {
     if (!fromBoundaryLimiter) {
       wakePhysics();
-      state.lastControlSource = this.stateKey;
+      state.steeringScale = 1;
     }
     const magnitude = Math.hypot(x, y);
     const scale = magnitude > 1 ? 1 / magnitude : 1;
@@ -506,7 +519,7 @@ function wakePhysics() {
   invalidate();
   state.physicsSleeping = false;
   state.lastControlChange = activeTime();
-  if (state.ready && !state.paused) setRuntime("Running live", "ready");
+  if (state.ready && !state.paused && !state.feedBlocked) setRuntime("Running live", "ready");
 }
 
 function sleepPhysics(actualInsertion) {
@@ -517,7 +530,7 @@ function sleepPhysics(actualInsertion) {
   data.qacc_warmstart.fill(0);
   applyControls();
   mujoco.mj_forward(model, data);
-  setRuntime("Settled", "ready");
+  setRuntime(state.feedBlocked ? "Wall limit" : "Settled", state.feedBlocked ? "" : "ready");
 }
 
 function actuatorId(name) {
@@ -539,7 +552,7 @@ function motorVector(vector) {
 function setTendonTriplet(firstActuator, vector, wireAngles) {
   const magnitude = vector.length();
   const direction = magnitude > 1e-9 ? Math.atan2(vector.y, vector.x) : 0;
-  const bend = MAX_BEND_RAD * magnitude;
+  const bend = MAX_BEND_RAD * magnitude * state.steeringScale;
   wireAngles.forEach((wireAngle, index) => {
     const actuatorIndex = firstActuator + index;
     const actuator = actuatorIds[actuatorIndex];
@@ -627,16 +640,25 @@ function quaternionRotationVector(qposAddress) {
   return new THREE.Vector3(x, y, z).multiplyScalar(angle / vectorNorm);
 }
 
-function applyControls() {
+function slew(drive, request, elapsed) {
+  const dx = request.x - drive.x, dy = request.y - drive.y;
+  const fraction = Math.min(1, elapsed * 2.5 / Math.max(1e-9, Math.hypot(dx, dy)));
+  drive.x += dx * fraction;
+  drive.y += dy * fraction;
+}
+
+function applyControls(elapsed = 0) {
   if (!state.ready) return;
-  const proximalMotor = motorVector(state.proximal);
-  const distalDesired = motorVector(state.distal);
+  slew(drivenProximal, state.proximal, elapsed);
+  slew(drivenDistal, state.distal, elapsed);
+  const proximalMotor = motorVector(drivenProximal);
+  const distalDesired = motorVector(drivenDistal);
   const distalRotation = relativeRotationVector(interfaceSiteId, tipSiteId);
   const measuredDistal = new THREE.Vector2(
     0.00838 * distalRotation.y + 0.40178 * distalRotation.z,
     -0.40419 * distalRotation.y,
   );
-  distalFeedback.addScaledVector(distalDesired.clone().sub(measuredDistal), 0.03);
+  if (elapsed && state.steeringScale === 1) distalFeedback.addScaledVector(distalDesired.clone().sub(measuredDistal), 0.03);
   if (distalFeedback.length() > 0.3) distalFeedback.setLength(0.3);
   const distalMotor = new THREE.Vector2(
     0.94 * proximalMotor.x - 0.026 * proximalMotor.y,
@@ -651,15 +673,20 @@ function applyControls() {
 
 function resetSimulation() {
   if (!state.ready) return;
+  keyboard.clear();
   mujoco.mj_resetDataKeyframe(model, data, 0);
   state.insertionTarget = 0;
   state.insertionCommand = 0;
   state.physicsSleeping = false;
   state.lastControlChange = activeTime();
-  state.lastControlSource = null;
+  state.steeringScale = 1;
+  state.feedBlocked = false;
   state.boundaryLimitedUntil = 0;
   distalFeedback.set(0, 0);
   filteredActiveRotation.set(0, 0, 0);
+  trailSize = retreat.length = 0;
+  drivenProximal.set(0, 0);
+  drivenDistal.set(0, 0);
   motorHistory = [];
   $("#insertion").value = "0";
   $("#insertion-value").textContent = "0.0 mm";
@@ -668,6 +695,9 @@ function resetSimulation() {
   applyControls();
   enforcePassiveBaseGuide();
   mujoco.mj_forward(model, data);
+  guard.accept(data, true);
+  rememberDepth();
+  if (!state.lungVisible) airwayPose = { qpos: data.qpos.slice(), proximal: { ...state.proximal }, distal: { ...state.distal }, scale: 1, locked: state.passiveDebugLocked };
   updateTipCamera();
   showOverview(!state.lungVisible);
 }
@@ -757,6 +787,35 @@ function enforcePassiveBaseGuide() {
 }
 
 function setLungEnabled(enabled) {
+  if (!enabled) {
+    // Free-space practice cannot become a starting pose inside the wall.
+    airwayPose = {
+      qpos: data.qpos.slice(), proximal: { ...state.proximal }, distal: { ...state.distal },
+      scale: state.steeringScale, locked: state.passiveDebugLocked,
+    };
+    if (state.feedBlocked) stopFeedAtPose();
+    state.feedBlocked = false;
+    state.steeringScale = 1;
+  } else if (airwayPose) {
+    data.qpos.set(airwayPose.qpos);
+    data.qvel.fill(0);
+    data.qacc_warmstart.fill(0);
+    data.qfrc_applied.fill(0);
+    state.passiveDebugLocked = airwayPose.locked;
+    updateLockButton();
+    state.steeringScale = airwayPose.scale;
+    proximalCompass.set(airwayPose.proximal.x, airwayPose.proximal.y, true);
+    distalCompass.set(airwayPose.distal.x, airwayPose.distal.y, true);
+    stopFeedAtPose();
+    state.feedBlocked = false;
+    drivenProximal.copy(airwayPose.proximal);
+    drivenDistal.copy(airwayPose.distal);
+    distalFeedback.set(0, 0);
+    filteredActiveRotation.set(0, 0, 0);
+    applyControls();
+    airwayPose = null;
+  }
+  trailSize = 0;
   state.lungVisible = enabled;
   airway.visible = enabled;
   $(".path-tools").inert = !enabled;
@@ -770,16 +829,19 @@ function setLungEnabled(enabled) {
     model.flex_conaffinity[lungFlexId] = enabled ? lungCollisionMasks.conaffinity : 0;
   }
   mujoco.mj_forward(model, data);
+  if (enabled && !guard.accept(data, true)) throw new Error("Invalid airway pose");
   $("#toggle-lung").textContent = `Airway model: ${enabled ? "on" : "off"}`;
   $("#toggle-lung").classList.toggle("active", enabled);
   $("#toggle-lung").setAttribute("aria-pressed", String(enabled));
+  state.boundaryLimitedUntil = 0;
+  $("#boundary-status").classList.remove("limited");
   $("#boundary-status").classList.toggle("disabled", !enabled);
   $("#boundary-label").textContent = enabled
-    ? "AIRWAY WALL CONSTRAINT ACTIVE"
-    : "AIRWAY MODEL DISABLED";
+    ? "WALL GUARD ON"
+    : "FREE SPACE";
   $("#airway-mode-note").innerHTML = enabled
-    ? "<b>Directional airway boundary enforced</b><br>Commands that deepen wall penetration are range-limited. Inward bending, tangential motion, and retraction remain available."
-    : "<b>Airway model disabled</b><br>Turn on the airway to see its surface and enable contact with the wall.";
+    ? "<b>Airway contact on</b><br>Steer gently at a fork. If the scope stops at the wall, retract or change the bend before advancing."
+    : "<b>Free-space practice</b><br>Turning the airway back on restores your last pose in the airway. Reset returns to the entrance.";
 }
 
 function handleCameraKey(event) {
@@ -817,7 +879,32 @@ function handleCameraKey(event) {
   orbit.update();
 }
 
+function updateLockButton() {
+  $("#toggle-passive-lock").textContent = `Passive section: ${state.passiveDebugLocked ? "locked" : "follow"}`;
+  $("#toggle-passive-lock").classList.toggle("active", state.passiveDebugLocked);
+  $("#toggle-passive-lock").setAttribute("aria-pressed", String(state.passiveDebugLocked));
+}
+
+function nudgeFeed(change) {
+  const slider = $("#insertion");
+  const depth = data.qpos[insertionQposAddress] * 1000;
+  const requested = Number(slider.value);
+  // Reversing a long queued move should reverse the robot immediately.
+  const start = state.feedBlocked || (requested - depth) * Math.sign(change) < -1
+    ? depth : requested;
+  slider.value = start + change;
+  slider.dispatchEvent(new Event("input"));
+}
+
 function setupControls() {
+  keyboard = bindKeys($("#sim-window"), {
+    enabled: () => state.ready && windowInView,
+    proximal: proximalCompass,
+    distal: distalCompass,
+    feed: nudgeFeed,
+    pause: () => $(previewing ? "#preview-play" : "#pause-sim").click(),
+    reset: resetSimulation,
+  });
   $("#scope-zoom").addEventListener("click", () => zoomScope(!$("#sim-window").classList.contains("zoom-scope")));
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !$("dialog[open]")) zoomScope(false);
@@ -835,41 +922,43 @@ function setupControls() {
     startPreview(false);
   });
   for (const [selector, change] of [["#retract", -1], ["#advance", 1]]) {
-    $(selector).addEventListener("click", () => {
-      const slider = $("#insertion");
-      slider.value = Number(slider.value) + change;
-      slider.dispatchEvent(new Event("input"));
-    });
+    $(selector).addEventListener("click", () => nudgeFeed(change));
   }
   $("#scene-stage").addEventListener("keydown", handleCameraKey);
   $("#insertion").addEventListener("input", (event) => {
     wakePhysics();
-    state.lastControlSource = "insertion";
+    state.feedBlocked = false;
     const millimetres = Number(event.target.value);
     state.insertionTarget = millimetres / 1000;
     $("#insertion-value").textContent = `${millimetres.toFixed(1)} mm`;
   });
   $("#pause-sim").addEventListener("click", () => {
+    keyboard.clear();
     state.paused = !state.paused;
     $("#pause-sim").textContent = state.paused ? "Resume simulation" : "Pause simulation";
-    const runningLabel = state.physicsSleeping ? "Settled" : "Running live";
+    const runningLabel = state.feedBlocked ? "Wall limit" : state.physicsSleeping ? "Settled" : "Running live";
     setRuntime(state.paused ? "Paused" : runningLabel, state.paused ? "" : "ready");
   });
   $("#reset-sim").addEventListener("click", resetSimulation);
   $("#toggle-lung").addEventListener("click", () => {
     wakePhysics();
     setLungEnabled(!state.lungVisible);
-    showOverview(!state.lungVisible);
   });
   $("#toggle-passive-lock").addEventListener("click", () => {
     wakePhysics();
+    stepQposSnapshot.set(data.qpos);
+    stepRotation.copy(filteredActiveRotation);
     state.passiveDebugLocked = !state.passiveDebugLocked;
     filteredActiveRotation.set(0, 0, 0);
     enforcePassiveBaseGuide();
     mujoco.mj_forward(model, data);
-    $("#toggle-passive-lock").textContent = `Passive section: ${state.passiveDebugLocked ? "locked" : "follow"}`;
-    $("#toggle-passive-lock").classList.toggle("active", state.passiveDebugLocked);
-    $("#toggle-passive-lock").setAttribute("aria-pressed", String(state.passiveDebugLocked));
+    if (state.lungVisible && !guard.accept(data)) {
+      state.passiveDebugLocked = !state.passiveDebugLocked;
+      restorePhysicsStep(data.time);
+      showLimit(activeTime());
+    }
+    trailSize = 0;
+    updateLockButton();
   });
   $("#focus-tip").addEventListener("click", () => {
     stopPreview();
@@ -958,7 +1047,13 @@ function updateTelemetry(now) {
   setText($("#tip-z"), `${(data.site_xpos[offset + 2] * 1000).toFixed(1)} mm`);
   const distance = new THREE.Vector3().fromArray(data.site_xpos, offset).distanceTo(airway.target.position);
   setText($("#to-target"), state.lungVisible ? (distance * 1000).toFixed(1) + " mm" : "–");
-  setText($("#contacts"), String(data.ncon));
+  const wall = airwayContactMetrics();
+  setText($("#contacts"), String(wall.count));
+  const limited = state.lungVisible && (now < state.boundaryLimitedUntil || state.feedBlocked);
+  const withdrawing = state.insertionTarget < data.qpos[insertionQposAddress] - .00025;
+  $("#boundary-status").classList.toggle("limited", limited);
+  setText($("#boundary-label"), !state.lungVisible ? "FREE SPACE" : limited ? (withdrawing ? "BACKING OUT" : "WALL LIMIT · STEER OR RETRACT") : wall.count ? "WALL CONTACT" : "WALL GUARD ON");
+  setText($("#feed-actual"), (Math.max(0, data.qpos[insertionQposAddress]) * 1000).toFixed(1) + " mm");
 }
 
 function airwayContactMetrics() {
@@ -988,7 +1083,7 @@ function airwayContactMetrics() {
 
 function restorePhysicsStep(time) {
   data.qpos.set(stepQposSnapshot);
-  data.qvel.set(stepQvelSnapshot);
+  filteredActiveRotation.copy(stepRotation);
   data.time = time;
   data.qvel.fill(0);
   data.qacc.fill(0);
@@ -997,31 +1092,64 @@ function restorePhysicsStep(time) {
   mujoco.mj_forward(model, data);
 }
 
-function limitBoundaryControl(actualInsertion, now, advancingInsertion) {
+function stopFeedAtPose() {
+  const depth = THREE.MathUtils.clamp(data.qpos[insertionQposAddress], 0, INSERTION_LIMIT_M);
+  state.insertionTarget = state.insertionCommand = depth;
+  $("#insertion").value = depth * 1000;
+  $("#insertion-value").textContent = (depth * 1000).toFixed(1) + " mm";
+}
+
+function showLimit(now) {
   state.boundaryLimitedUntil = now + AIRWAY_LIMIT_NOTICE_MS;
-  const source = state.lastControlSource;
-  if (advancingInsertion) {
-    state.insertionCommand = actualInsertion;
-    state.insertionTarget = actualInsertion;
-    const millimetres = actualInsertion * 1000;
-    $("#insertion").value = String(millimetres);
-    $("#insertion-value").textContent = `${millimetres.toFixed(1)} mm`;
-  } else if (source === "proximal" || source === "distal") {
-    const requested = state[source];
-    const compass = source === "proximal" ? proximalCompass : distalCompass;
-    compass.set(
-      requested.x * AIRWAY_CONTROL_SCALE,
-      requested.y * AIRWAY_CONTROL_SCALE,
-      true,
-    );
-    distalFeedback.multiplyScalar(0.35);
-  } else {
-    state.insertionCommand = actualInsertion;
-    state.insertionTarget = actualInsertion;
-    const millimetres = actualInsertion * 1000;
-    $("#insertion").value = String(millimetres);
-    $("#insertion-value").textContent = `${millimetres.toFixed(1)} mm`;
+  telemetryDeadline = 0;
+  invalidate();
+}
+
+function rememberDepth() {
+  const depth = data.qpos[insertionQposAddress];
+  while (retreat.length > 1 && retreat.at(-1).depth > depth) retreat.pop();
+  if (!retreat.length || depth - retreat.at(-1).depth >= RETREAT_SPACING) {
+    retreat.push({ depth, pose: data.qpos.slice() });
   }
+}
+
+// A single-step rollback can leave the shaft wedged at a branch. Unload
+// into a recent verified pose, keeping the original simulation timestamp.
+function releaseWall(time) {
+  const depth = stepQposSnapshot[insertionQposAddress];
+  const withdrawing = state.insertionTarget < depth - .00025;
+  if (withdrawing && retreat.length) {
+    // A high-curvature jam may reject even the first withdrawal step. Recover
+    // at a slightly shallower depth that this same insertion already reached.
+    // Never interpolate a shortcut through the wall or load a free-space pose.
+    const backTo = Math.max(state.insertionTarget, depth - .001);
+    while (retreat.length > 1 && retreat.at(-1).depth > backTo) retreat.pop();
+    const earlier = retreat.at(-1);
+    if (earlier.depth < depth) {
+      stepQposSnapshot.set(earlier.pose);
+      trailSize = 0;
+    }
+  }
+  for (let i = 1; i <= trailSize; i++) {
+    const pose = trail[(trailIndex + trail.length - i) % trail.length];
+    if (pose[insertionQposAddress] > depth + .0002) break;
+    stepQposSnapshot.set(pose);
+    if (depth - pose[insertionQposAddress] >= .0015 || i >= 14) break;
+  }
+  trailSize = 0;
+  restorePhysicsStep(time);
+  guard.accept(data, true);
+}
+
+function limitBoundaryControl(now) {
+  showLimit(now);
+  // Keep the requested dial positions. Unload both tendon groups together,
+  // clear the feedback integrator and cancel latent forward travel.
+  state.steeringScale = Math.max(.04, state.steeringScale * .72);
+  distalFeedback.set(0, 0);
+  filteredActiveRotation.set(0, 0, 0);
+  state.insertionCommand = data.qpos[insertionQposAddress];
+  state.feedBlocked = state.insertionTarget > state.insertionCommand + .00025;
   applyControls();
 }
 
@@ -1114,6 +1242,7 @@ function syncAnimation() {
   if (!state.ready) return;
   const now = performance.now();
   if (document.hidden || !windowInView || $("dialog[open]")) {
+    keyboard.clear();
     suspendedAt ??= now;
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;
@@ -1160,6 +1289,7 @@ function animate(timestamp) {
   const elapsed = Math.min(0.035, Math.max(0, (now - lastFrame) / 1000));
   const delta = Math.min(.15, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
+  keyboard.tick(delta);
   if (playing) {
     progress = Math.min(1, progress + delta * .018 / airway.curve.getLength());
     if (progress >= 1) playing = false;
@@ -1171,79 +1301,48 @@ function animate(timestamp) {
     const actualInsertion = insertionQposAddress >= 0
       ? data.qpos[insertionQposAddress]
       : state.insertionCommand;
-    const initialAirwayContact = airwayContactMetrics();
-    const inAirwayContact = initialAirwayContact.count > 0;
-    const retracting = state.insertionTarget < actualInsertion - 0.0002;
-    const insertionRate = inAirwayContact && !retracting
-      ? CONTACT_INSERTION_RATE_MPS
-      : INSERTION_RATE_MPS;
-    const insertionLead = inAirwayContact && !retracting
-      ? CONTACT_INSERTION_LEAD_M
-      : FREE_INSERTION_LEAD_M;
-    const maximumStep = insertionRate * elapsed;
-    state.insertionCommand += THREE.MathUtils.clamp(
-      state.insertionTarget - state.insertionCommand,
-      -maximumStep,
-      maximumStep,
-    );
-    state.insertionCommand = THREE.MathUtils.clamp(
-      state.insertionCommand,
-      Math.max(0, actualInsertion - insertionLead),
-      Math.min(INSERTION_LIMIT_M, actualInsertion + insertionLead),
-    );
-    applyControls();
+    const inAirwayContact = airwayContactMetrics().count > 0;
+    const target = state.feedBlocked ? Math.min(actualInsertion, state.insertionTarget) : state.insertionTarget;
+    applyControls(elapsed);
 
     const steps = Math.max(1, Math.min(24, Math.round(elapsed / timestep)));
     let contactedDuringStep = inAirwayContact;
     let boundaryLimited = false;
-    stepQposSnapshot.set(data.qpos);
-    stepQvelSnapshot.set(data.qvel);
-    const timeBeforeFrame = data.time;
-    for (let index = 0; index < steps; index += 1) {
+    for (let index = 0; index < steps; index++) {
+      const previousTime = data.time;
+      const depth = data.qpos[insertionQposAddress];
+      const step = timestep * (contactedDuringStep ? CONTACT_INSERTION_RATE_MPS : INSERTION_RATE_MPS);
+      const lead = contactedDuringStep ? CONTACT_INSERTION_LEAD_M : FREE_INSERTION_LEAD_M;
+      state.insertionCommand = THREE.MathUtils.clamp(
+        state.insertionCommand + THREE.MathUtils.clamp(target - state.insertionCommand, -step, step),
+        Math.max(0, depth - lead), Math.min(INSERTION_LIMIT_M, depth + lead),
+      );
+      data.ctrl[actuatorIds[6]] = state.insertionCommand;
+      stepQposSnapshot.set(data.qpos);
+      stepRotation.copy(filteredActiveRotation);
       data.qfrc_applied.fill(0);
       enforcePassiveBaseGuide();
       applyPassiveFollower();
       mujoco.mj_step(model, data);
       enforcePassiveBaseGuide();
-      if (state.lungVisible && data.ncon > nonAirwayContactBaseline) {
-        contactedDuringStep = true;
-        if (!retracting && insertionQposAddress >= 0) {
-          state.insertionCommand = Math.min(
-            state.insertionCommand,
-            data.qpos[insertionQposAddress] + CONTACT_INSERTION_LEAD_M,
-          );
-          data.ctrl[actuatorIds[6]] = state.insertionCommand;
-        }
-      }
+      if (!state.lungVisible) continue;
 
-      const insertion = insertionQposAddress >= 0
-        ? data.qpos[insertionQposAddress]
-        : state.insertionCommand;
-      if (contactedDuringStep
-        && insertionDofAddress >= 0
-        && state.insertionTarget >= insertion
-        && data.qvel[insertionDofAddress] < 0) {
-        data.qvel[insertionDofAddress] = 0;
+      // mj_step integrates qpos after evaluating contact. Refresh the rendered
+      // transforms for this substep, even when withdrawing or straightening.
+      mujoco.mj_kinematics(model, data);
+      if (!guard.accept(data)) {
+        releaseWall(previousTime);
+        limitBoundaryControl(now);
+        boundaryLimited = true;
+        break;
       }
-    }
-
-    const contactAfterFrame = airwayContactMetrics();
-    const enteredForbiddenSpace = state.lungVisible
-      && !retracting
-      && contactAfterFrame.penetration > AIRWAY_PENETRATION_LIMIT_M
-      && (initialAirwayContact.penetration <= AIRWAY_PENETRATION_LIMIT_M
-        || contactAfterFrame.penetration >= initialAirwayContact.penetration);
-    if (enteredForbiddenSpace) {
-      restorePhysicsStep(timeBeforeFrame);
-      const insertion = insertionQposAddress >= 0
-        ? data.qpos[insertionQposAddress]
-        : state.insertionCommand;
-      const advancingInsertion = state.insertionTarget > insertion + 0.0002;
-      limitBoundaryControl(insertion, now, advancingInsertion);
-      contactedDuringStep = true;
-      boundaryLimited = true;
-    } else if (contactAfterFrame.count > 0) {
-      contactedDuringStep = true;
+      rememberDepth();
+      trail[trailIndex].set(stepQposSnapshot);
+      trailIndex = (trailIndex + 1) % trail.length;
+      trailSize = Math.min(trail.length, trailSize + 1);
+      // Only flex contacts affect feed speed. The support and guide can
+      // produce several unrelated contacts even at the home pose.
+      if (!contactedDuringStep && data.ncon && airwayContactMetrics().count) contactedDuringStep = true;
     }
 
     const dampingRate = contactedDuringStep
@@ -1263,14 +1362,14 @@ function animate(timestamp) {
       ? data.qpos[insertionQposAddress]
       : state.insertionCommand;
     const controlQuietFor = now - state.lastControlChange;
-    const insertionSettled = Math.abs(state.insertionTarget - actualAfterStep) < 0.0005;
+    const insertionSettled = state.feedBlocked || Math.abs(state.insertionTarget - actualAfterStep) < 0.0005;
     if (insertionSettled
       && controlQuietFor >= FREE_SLEEP_TIMEOUT_MS) {
       sleepPhysics(actualAfterStep);
-    } else if (boundaryLimited || now < state.boundaryLimitedUntil) {
-      setRuntime("Airway boundary limiting", "ready");
+    } else if (state.feedBlocked || boundaryLimited || now < state.boundaryLimitedUntil) {
+      setRuntime(state.insertionTarget < actualAfterStep - .00025 ? "Retracting" : "Wall limit");
     } else if (contactedDuringStep) {
-      setRuntime("Contact / controllable", "ready");
+      setRuntime("Wall contact", "ready");
     } else {
       setRuntime("Running live", "ready");
     }
@@ -1339,7 +1438,7 @@ async function initialize() {
 
     data = new mujoco.MjData(model);
     stepQposSnapshot = new Float64Array(model.nq);
-    stepQvelSnapshot = new Float64Array(model.nv);
+    trail = Array.from({ length: 24 }, () => new Float64Array(model.nq));
     mujoco.mj_resetDataKeyframe(model, data, 0);
     mujoco.mj_forward(model, data);
 
@@ -1358,19 +1457,15 @@ async function initialize() {
       contype: model.flex_contype[lungFlexId],
       conaffinity: model.flex_conaffinity[lungFlexId],
     };
-    model.flex_contype[lungFlexId] = 0;
-    model.flex_conaffinity[lungFlexId] = 0;
-    mujoco.mj_forward(model, data);
-    nonAirwayContactBaseline = data.ncon;
-    model.flex_contype[lungFlexId] = lungCollisionMasks.contype;
-    model.flex_conaffinity[lungFlexId] = lungCollisionMasks.conaffinity;
-    mujoco.mj_forward(model, data);
     if (tipSiteId < 0) throw new Error("The tip_center site is missing from the model.");
     if (interfaceSiteId < 0) throw new Error("The interface_center site is missing from the model.");
 
     modelView = new MuJoCoGeometryView(scene);
     tendonView = new TendonView(scene);
     createAirway(surface, texture, routes);
+    guard = new WallGuard(airway, model, mujoco);
+    if (!guard.accept(data, true)) throw new Error("The initial scope position intersects the airway.");
+    rememberDepth();
 
     setLoad(96, "Preparing controls", "Connecting the dual compasses, insertion axis, and tip camera");
     state.ready = true;

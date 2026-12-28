@@ -13,12 +13,12 @@
   <link rel="canonical" href="https://tanjingv.github.io/brnchus_robot/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="vendor/manrope/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=42">
+  <link rel="stylesheet" href="styles.css?v=43">
   <script type="importmap">
     {"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
-  <script src="project.js?v=42" defer></script>
-  <script src="video-showcase.js?v=30" defer></script>
+  <script src="project.js?v=43" defer></script>
+  <script src="video-showcase.js?v=43" defer></script>
   <script src="figure-lightbox.js?v=30" defer></script>
 </head>
 <body id="top">
@@ -134,12 +134,6 @@
             </button>
           </li>
           <li>
-            <button class="clip" data-src="assets/videos/airway-bend.mp4" aria-label="Play Inside the airway phantom, 00:19">
-              <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/airway-bend.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:19</time></span>
-              <strong>Inside the airway phantom</strong><span class="clip-description">A close look at the physical robot moving in a transparent airway.</span>
-            </button>
-          </li>
-          <li>
             <button class="clip" data-src="assets/videos/comparison.mp4" aria-label="Play Before and after grounding, 00:11">
               <span class="poster"><img width="960" height="540" loading="lazy" src="assets/videos/comparison.jpg" alt=""><span class="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span><time>00:11</time></span>
               <strong>Before and after grounding</strong><span class="clip-description">Compare the nominal model and its updated response under the same commands.</span>
@@ -154,16 +148,24 @@
           <h2 id="sim-title">Interactive simulation</h2>
           <button class="outline" id="guide-open">Controls guide</button>
         </div>
-        <p class="sim-intro">Preview a path through the airway, or steer the scope with the two dials and the insertion slider.</p>
+        <p class="sim-intro">Preview a path, or steer the scope with the dials and keyboard. Start with a short advance, then bend gently at a fork.</p>
       <div class="sim-window pending" id="sim-window">
         <div class="window-bar">
           <strong>MuJoCo 4.2 · WebAssembly</strong>
+          <div class="key-strip" aria-label="Steering shortcuts">
+            <span><kbd data-key="w">W</kbd><kbd data-key="a">A</kbd><kbd data-key="s">S</kbd><kbd data-key="d">D</kbd> Proximal</span>
+            <span><kbd data-key="i">I</kbd><kbd data-key="j">J</kbd><kbd data-key="k">K</kbd><kbd data-key="l">L</kbd> Distal</span>
+            <span><kbd data-key="q">Q</kbd><kbd data-key="e">E</kbd> Retract / advance</span>
+            <span><kbd data-key="c">C</kbd> Center</span>
+            <span><kbd data-key="p">P</kbd> Pause</span>
+            <span><kbd data-key="r">R</kbd> Reset</span>
+          </div>
           <div class="runtime-state"><span id="runtime-dot"></span><span id="runtime-state" role="status">Ready to launch</span></div>
         </div>
 
         <div class="sim-layout">
           <div class="scene-column">
-            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="Interactive MuJoCo three-dimensional simulation">
+            <div class="scene-stage" id="scene-stage" tabindex="0" aria-label="MuJoCo simulation. WASD and IJKL to bend, Q to retract, E to advance. P pauses, R resets, C centers both dials." aria-keyshortcuts="W A S D I J K L Q E P R C">
               <canvas id="mujoco-canvas"></canvas>
 
               <div class="boundary-badge disabled" id="boundary-status"><i></i><span id="boundary-label">AIRWAY MODEL DISABLED</span></div>
@@ -200,7 +202,7 @@
               <div><span>TIP Y</span><b id="tip-y">--</b></div>
               <div><span>TIP Z</span><b id="tip-z">--</b></div>
               <div title="Straight-line distance from the robot tip to the selected endpoint"><span>TO TARGET</span><b id="to-target">--</b></div>
-              <div><span>CONTACTS</span><b id="contacts">0</b></div>
+              <div><span>WALL CONTACTS</span><b id="contacts">0</b></div>
             </div>
             <section class="motor-card" aria-labelledby="motor-chart-title">
               <div class="control-heading"><span id="motor-chart-title">MOTOR SIGNALS</span><em>LIVE / 4 S</em></div>
@@ -243,7 +245,8 @@
             </div>
 
             <div class="insertion-control">
-              <label for="insertion"><span>INSERTION DEPTH</span><output id="insertion-value">0.0 mm</output></label>
+              <div class="feed-values"><label for="insertion"><span>TARGET</span><output id="insertion-value">0.0 mm</output></label>
+              <div class="feed-status">ACTUAL <b id="feed-actual">0.0 mm</b></div></div>
               <div class="feed">
                 <button id="retract" class="control-button" aria-label="Retract one millimetre">−1</button>
                 <input id="insertion" type="range" min="0" max="577" step="0.5" value="0" disabled>
@@ -385,8 +388,16 @@
       <div class="section-head"><h2 id="guide-title">Simulator controls</h2><button class="arrow" aria-label="Close guide" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <dl>
         <dt>Explore the airway</dt><dd>Pick one of 65 paths. The gold line leads to its endpoint. To target shows the straight-line distance from the robot tip. Choose Preview path or drag the playback slider to move the camera along the line. The white dot marks the camera. Exit preview to see the robot tip again.</dd>
+        <dt>Steer with the keyboard</dt>
+        <dd>Click the 3D scene to use shortcuts. Hold a key to repeat. Hold Shift for smaller steps.</dd>
+        <dd class="key-guide">
+          <span><kbd>W A S D</kbd> Proximal bend</span><span><kbd>I J K L</kbd> Distal bend</span>
+          <span><kbd>Q</kbd> Retract</span><span><kbd>E</kbd> Advance</span>
+          <span><kbd>C</kbd> Center both dials</span><span><kbd>P</kbd> Pause or resume</span>
+          <span><kbd>R</kbd> Reset pose</span>
+        </dd>
         <dt>Bend either segment</dt><dd>Drag a dial or focus it and press the arrow keys. Hold Shift for finer adjustments. Press Space or Home to center it.</dd>
-        <dt>Advance the scope</dt><dd>Use the slider or the ±1 mm buttons. Airway contact starts enabled. Retract or adjust the bend if the wall limits forward motion.</dd>
+        <dt>Advance the scope</dt><dd>Use the slider or the ±1 mm buttons. Actual shows the measured insertion. Airway contact starts enabled. Switching the airway off lets you practice freely. Switching it on restores your last airway pose. Retract or adjust the bend if the wall limits forward motion.</dd>
         <dt>Change the view</dt><dd>Choose Airway, Tip or Bench to reframe the scene. Drag to orbit, right-drag to pan, and scroll or pinch to zoom. Tap the endoscopic view to enlarge it. Focus the scene to use arrow keys, + and −. Press Home to return to the tip.</dd>
         <dt>Inspect the response</dt><dd>Follow the tip as it moves, or lock the passive section to isolate bending. Pause holds the current simulation. Reset restores the starting pose.</dd>
       </dl>

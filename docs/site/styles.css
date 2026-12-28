@@ -143,9 +143,10 @@ h1 span { color: var(--teal); }
 .load-track { width: min(310px,70%); height: 4px; background: var(--panel-line); border-radius: 4px; overflow: hidden; }
 #load-progress { display: block; background: var(--teal); width: 5%; height: 100%; transition: width .25s; }
 .telemetry { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); border-top: 1px solid var(--panel-line); }
-.telemetry > div { display: grid; gap: 5px; padding: 12px 2px 12px 16px; }
+.telemetry > div { display: grid; align-content: start; gap: 5px; padding: 12px 6px 12px 14px; min-width: 0; }
 .telemetry span, .control-heading, .insertion-control label { font: 650 11px/1.3 "Segoe UI",sans-serif; letter-spacing: .058em; color: #c3d4e1; }
-.telemetry b { font: 600 14px/1.4 Consolas,monospace; color: #eefaff; }
+.telemetry span { white-space: nowrap; }
+.telemetry b { font: 600 14px/1.4 Consolas,monospace; color: #eefaff; white-space: nowrap; }
 .control-rail { display: grid; gap: 14px; background: var(--panel-2); padding: 16px; border-left: 1px solid var(--panel-line); }
 .control-rail[inert] { opacity: .64; }
 .control-heading, .insertion-control label, .range-labels, .compass-readout, .motor-legend { display: flex; align-items: center; justify-content: space-between; }
@@ -272,7 +273,8 @@ dialog::backdrop { background: #031321de; }
   .story.reverse { grid-template-columns: 56fr 44fr; }
   .films { gap: 18px; }
   .films li { flex-basis: calc((100% - 36px)/3); }
-  .telemetry > div { padding-left: 7px; }
+  .telemetry > div { padding-left: 7px; padding-right: 4px; }
+  .telemetry span { font-size: 9.5px; letter-spacing: .02em; }
   .telemetry b { font-size: 12px; }
 }
 @media (max-width: 1100px) {
@@ -419,4 +421,48 @@ dialog::backdrop { background: #031321de; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Key hints stay near the scene and mirror held keys. */
+.window-bar > strong, .runtime-state { white-space: nowrap; }
+.key-strip, .key-strip span { display: flex; align-items: center; white-space: nowrap; }
+.key-strip { gap: 14px; color: #c8dbe8; font-size: 12px; }
+kbd { display: inline-block; border: 1px solid #61798e; border-radius: 4px; font: 600 12px/1.6 Consolas, monospace; padding-inline: 5px; }
+.key-strip kbd { margin-right: 3px; background: #182c41; color: #eef9ff; }
+.key-strip kbd:last-of-type { margin-right: 6px; }
+.key-strip .held { background: var(--teal); color: var(--night); border-color: var(--teal); }
+.key-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; }
+.key-guide kbd { line-height: 1.8; color: var(--ink); background: var(--mist); border-color: #a6bdc6; }
+.boundary-badge.limited { color: #ffdb99; background: #422d14ed; }
+.boundary-badge.limited i { background: #ffbf49; }
+.feed-values, .feed-status { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.feed-values label { gap: 8px; }
+.feed-status { color: #c3d4e1; font: 650 11px/1.3 "Segoe UI",sans-serif; letter-spacing: .058em; }
+.feed-status b { font: 650 14px Consolas,monospace; color: white; }
+@media (max-width: 1280px) {
+  .telemetry > div { padding-left: 10px; padding-right: 4px; }
+  .telemetry span { font-size: 10px; letter-spacing: .03em; }
+}
+@media (max-width: 1220px) {
+  .key-strip { gap: 10px; }
+  .key-strip span:nth-last-child(-n+3) { display: none; }
+}
+@media (max-width: 1100px) {
+  .telemetry > div { padding-left: 7px; padding-right: 4px; }
+  .telemetry span { font-size: 9.5px; letter-spacing: .015em; }
+}
+@media (max-width: 980px) {
+  .telemetry > div { padding-left: 5px; padding-right: 3px; }
+  .telemetry span { font-size: 9px; letter-spacing: 0; }
+}
+@media (max-width: 930px), (pointer: coarse) {
+  .key-strip { display: none; }
+}
+@media (max-width: 790px) {
+  .boundary-badge { max-width: calc(100% - clamp(104px, 28vw, 160px)); }
+}
+@media (max-width: 600px) {
+  .key-guide { grid-template-columns: 1fr; }
+  .feed-values label, .feed-status { font-size: 10px; gap: 5px; }
+  .feed-status b, .insertion-control output { font-size: 12px; }
 }
